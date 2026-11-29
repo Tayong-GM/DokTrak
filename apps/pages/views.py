@@ -2,13 +2,45 @@ from django.shortcuts import render
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect
+from .departments import COMPANY_DEPARTMENTS
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
+from .models import PartnerInquiry
 
 from .forms import DokTrakRegistrationForm, UserProfileForm
 
 
 def index(request):
     return render(request, 'pages/index.html', {'segment': 'dashboard'})
+def landing(request):
+    return render(request, 'pages/landing.html')
+def select_company(request):
+    return render(request, 'accounts/select_company.html', {
+        'companies': list(COMPANY_DEPARTMENTS.keys()),
+    })
+@require_POST
+def partner_inquiry(request):
+    organization = request.POST.get("organization", "").strip()
+    contact_name = request.POST.get("contact_name", "").strip()
+    office_count = request.POST.get("office_count", "1-10").strip()
+    contact_info = request.POST.get("contact_info", "").strip()
 
+    if not (organization and contact_name and contact_info):
+        return JsonResponse(
+            {"ok": False, "message": "Please fill out all required fields."},
+            status=400,
+        )
+
+    PartnerInquiry.objects.create(
+        organization=organization,
+        contact_name=contact_name,
+        office_count=office_count,
+        contact_info=contact_info,
+    )
+    return JsonResponse({
+        "ok": True,
+        "message": "Thanks! We received your inquiry and will reach out shortly.",
+    })
 
 
 

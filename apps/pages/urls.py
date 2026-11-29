@@ -10,6 +10,9 @@ from .handoff_view import (inbox, sent, send_file, receive_file,
                            document_file)
 
 urlpatterns = [
+    path('welcome/', views.landing, name='landing'),
+    path('accounts/select-company/', views.select_company, name='select_company'),
+    path('partner-inquiry/', views.partner_inquiry, name='partner_inquiry'),
     path('', dashboard_page, name='index'),
     path('accounts/register/', views.register, name='register'),
     path('profile/', views.profile, name='profile'),

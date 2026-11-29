@@ -1,0 +1,339 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f766e">
+  <title>Select organization | DokTrak</title>
+  <link rel="stylesheet" href="{% static 'assets/css/auth.css' %}?v=5">
+  <style>
+    body.auth-page {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .select-shell {
+      position: relative;
+      z-index: 1;
+      width: min(460px, 100%);
+      background: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 36px 32px;
+      box-shadow: 0 24px 60px rgba(6, 22, 17, 0.34);
+    }
+    .select-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      font-weight: 700;
+      font-size: 15px;
+      color: #183d39;
+      text-decoration: none;
+    }
+    .select-brand .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      display: grid;
+      place-items: center;
+      background: #183d39;
+      color: #ffffff;
+      font-size: 13px;
+    }
+    .select-shell h1 {
+      margin: 8px 0 6px;
+      font-size: 24px;
+      line-height: 1.2;
+      color: #17211c;
+    }
+    .select-shell .auth-subtitle {
+      margin: 0 0 22px;
+    }
+  </style>
+</head>
+<body class="auth-page">
+  <canvas class="auth-bg-canvas" id="authBgCanvas" aria-hidden="true"></canvas>
+
+  <main class="select-shell">
+    <a href="{% url 'landing' %}" class="select-brand">
+      <span class="brand-mark">D</span>
+      <span>DokTrak</span>
+    </a>
+
+    <span class="eyebrow eyebrow-green">PARTNER WORKSPACE</span>
+    <h1>Which company do you belong to?</h1>
+    <p class="auth-subtitle">Select your organization to continue to its sign-in portal.</p>
+
+    <form method="get" action="{% url 'login' %}" class="auth-form">
+      <div class="field-group">
+        <label for="id_company">Company / Organization</label>
+        <select name="company" id="id_company" class="form-control" required>
+          <option value="">Select a company</option>
+          {% for company in companies %}
+            <option value="{{ company }}">{{ company }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <button class="auth-submit" type="submit">Continue to sign in <span aria-hidden="true">→</span></button>
+    </form>
+
+    <p class="auth-switch">New here? <a href="{% url 'register' %}">Create an account</a></p>
+  </main>
+
+  <script>
+    (function () {
+      document.querySelectorAll('.auth-form select').forEach(function (select) {
+        var wrapper = document.createElement('div');
+        wrapper.className = 'dt-combo';
+        select.parentNode.insertBefore(wrapper, select);
+        wrapper.appendChild(select);
+        select.classList.add('dt-combo-native');
+        select.tabIndex = -1;
+
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'dt-combo-btn';
+        btn.setAttribute('aria-haspopup', 'listbox');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.innerHTML =
+          '<span class="dt-combo-label"></span>' +
+          '<svg class="dt-combo-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+
+        var menu = document.createElement('div');
+        menu.className = 'dt-combo-menu';
+        menu.innerHTML =
+          '<div class="dt-combo-search-wrap"><input type="search" class="dt-combo-search" placeholder="Search company..." aria-label="Search company"></div>' +
+          '<ul class="dt-combo-list" role="listbox"></ul>';
+
+        wrapper.appendChild(btn);
+        wrapper.appendChild(menu);
+
+        var labelEl = btn.querySelector('.dt-combo-label');
+        var searchInput = menu.querySelector('.dt-combo-search');
+        var listEl = menu.querySelector('.dt-combo-list');
+
+        function syncLabel() {
+          var opt = select.options[select.selectedIndex];
+          var isEmpty = !opt || !opt.value;
+          labelEl.textContent = opt ? opt.textContent : 'Select a company';
+          btn.classList.toggle('is-placeholder', isEmpty);
+        }
+
+        function renderList(filter) {
+          var q = (filter || '').trim().toLowerCase();
+          listEl.innerHTML = '';
+          var count = 0;
+
+          Array.prototype.forEach.call(select.options, function (opt) {
+            if (!opt.value) return;
+            if (q && opt.textContent.toLowerCase().indexOf(q) === -1) return;
+            count++;
+
+            var li = document.createElement('li');
+            li.className = 'dt-combo-opt' + (opt.value === select.value ? ' is-selected' : '');
+            li.setAttribute('role', 'option');
+            li.setAttribute('aria-selected', opt.value === select.value ? 'true' : 'false');
+            li.textContent = opt.textContent;
+            li.addEventListener('click', function () {
+              select.value = opt.value;
+              select.dispatchEvent(new Event('change', { bubbles: true }));
+              syncLabel();
+              close();
+              btn.focus();
+            });
+            listEl.appendChild(li);
+          });
+
+          if (!count) {
+            var empty = document.createElement('li');
+            empty.className = 'dt-combo-empty';
+            empty.textContent = 'No matching company';
+            listEl.appendChild(empty);
+          }
+        }
+
+        function open() {
+          wrapper.classList.add('is-open');
+          btn.setAttribute('aria-expanded', 'true');
+          searchInput.value = '';
+          renderList('');
+          setTimeout(function () { searchInput.focus(); }, 0);
+        }
+
+        function close() {
+          wrapper.classList.remove('is-open');
+          btn.setAttribute('aria-expanded', 'false');
+        }
+
+        btn.addEventListener('click', function () {
+          wrapper.classList.contains('is-open') ? close() : open();
+        });
+
+        searchInput.addEventListener('input', function () {
+          renderList(searchInput.value);
+        });
+
+        document.addEventListener('click', function (e) {
+          if (!wrapper.contains(e.target)) close();
+        });
+
+        wrapper.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') {
+            close();
+            btn.focus();
+          }
+        });
+
+        syncLabel();
+      });
+    })();
+  </script>
+
+ <script>
+    (function () {
+      var canvas = document.getElementById('authBgCanvas');
+      if (!canvas) return;
+
+      var ctx = canvas.getContext('2d');
+      var WORD = 'DOKTRAK';
+      var GAP_X = 128;
+      var GAP_Y = 54;
+      var RADIUS = 190;
+      var PUSH = 22;
+      var TILT = 0.16;
+      var SPRING = 0.12;
+      var FRICTION = 0.80;
+
+      // Ambient idle motion settings
+      var DRIFT_X = 6;       // horizontal sway in px
+      var DRIFT_Y = 4;       // vertical bob in px
+      var DRIFT_SPEED = 0.0012;
+
+      var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var words = [];
+      var mouse = { x: -9999, y: -9999, active: false };
+      var raf = 0;
+
+      function setup() {
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var w = window.innerWidth;
+        var h = window.innerHeight;
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        words = [];
+        var row = 0;
+        for (var y = GAP_Y / 2; y < h + GAP_Y; y += GAP_Y) {
+          var offsetX = (row % 2) * (GAP_X / 2);
+          for (var x = -offsetX; x < w + GAP_X; x += GAP_X) {
+            words.push({
+              ox: x,
+              oy: y,
+              x: x,
+              y: y,
+              vx: 0,
+              vy: 0,
+              rot: 0,
+              vr: 0,
+              phase: x * 0.008 + y * 0.012
+            });
+          }
+          row++;
+        }
+
+        if (reduced) {
+          draw(0);
+        } else if (!raf) {
+          raf = requestAnimationFrame(draw);
+        }
+      }
+
+      function draw(now) {
+        raf = 0;
+        var w = window.innerWidth;
+        var h = window.innerHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.font = '700 14px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        var t = (now || 0) * DRIFT_SPEED;
+        var r2 = RADIUS * RADIUS;
+
+        for (var i = 0; i < words.length; i++) {
+          var item = words[i];
+          var tx = item.ox;
+          var ty = item.oy;
+          var trot = 0;
+          var strength = 0;
+
+          if (!reduced) {
+            tx += Math.sin(t + item.phase) * DRIFT_X;
+            ty += Math.cos(t * 0.85 + item.phase) * DRIFT_Y;
+            trot += Math.sin(t * 0.7 + item.phase) * 0.025;
+          }
+
+          if (mouse.active && !reduced) {
+            var dx = item.ox - mouse.x;
+            var dy = item.oy - mouse.y;
+            var dist2 = dx * dx + dy * dy;
+            if (dist2 < r2 && dist2 > 0.01) {
+              var dist = Math.sqrt(dist2);
+              strength = 1 - dist / RADIUS;
+              var ease = strength * strength;
+              tx += (dx / dist) * PUSH * ease;
+              ty += (dy / dist) * PUSH * ease;
+              trot += (dx / RADIUS) * TILT * strength;
+            }
+          }
+
+          item.vx = (item.vx + (tx - item.x) * SPRING) * FRICTION;
+          item.vy = (item.vy + (ty - item.y) * SPRING) * FRICTION;
+          item.vr = (item.vr + (trot - item.rot) * SPRING) * FRICTION;
+          item.x += item.vx;
+          item.y += item.vy;
+          item.rot += item.vr;
+
+          var alpha = 0.18 + strength * 0.62;
+          ctx.fillStyle = strength > 0.02
+            ? 'rgba(23, 125, 115, ' + alpha.toFixed(3) + ')'
+            : 'rgba(24, 61, 57, 0.18)';
+
+          var scale = 1 + strength * 0.18;
+          ctx.save();
+          ctx.translate(item.x, item.y);
+          ctx.rotate(item.rot);
+          ctx.scale(scale, scale);
+          ctx.fillText(WORD, 0, 0);
+          ctx.restore();
+        }
+
+        if (!reduced) {
+          raf = requestAnimationFrame(draw);
+        }
+      }
+
+      window.addEventListener('resize', setup, { passive: true });
+      if (!reduced) {
+        document.addEventListener('pointermove', function (e) {
+          mouse.x = e.clientX;
+          mouse.y = e.clientY;
+          mouse.active = true;
+        }, { passive: true });
+        document.addEventListener('pointerleave', function () {
+          mouse.active = false;
+        });
+      }
+
+      setup();
+    })();
+  </script>
+</body>
+</html>

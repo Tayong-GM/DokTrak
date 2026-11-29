@@ -593,6 +593,19 @@ time {
   box-shadow: none;
   cursor: pointer;
 }
+.dk-btn {
+  line-height: 1.2;
+  vertical-align: middle;
+}
+.dk-btn i,
+.dk-btn svg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  margin: 0 !important;
+  flex-shrink: 0;
+}
 .dk-btn:hover {
   background: var(--dt-accent-hover);
   border-color: var(--dt-accent-hover);

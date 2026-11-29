@@ -1,12 +1,18 @@
-"""The fixed list of departments. Registration and profile only accept these.
+"""Company-specific departments. Registration and profile only accept these.
 
-EDIT THIS LIST to match your real offices (one string each). Nothing else needs to change.
-These are example names: replace them before using the app.
+Add new partner companies as keys in COMPANY_DEPARTMENTS with their list of offices.
 """
 
+COMPANY_DEPARTMENTS = {
+    "Municipality of Carmen": [
+        "Office of the Mayor",
+        "Budgeting Office",
+        "Human Resources",
+    ],
+}
+
 DEPARTMENTS = [
-    "Office of the Mayor",
-    "Budgeting Office",
-    "Human Resources",
-    
+    dept
+    for depts in COMPANY_DEPARTMENTS.values()
+    for dept in depts
 ]
