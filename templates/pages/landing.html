@@ -23,17 +23,13 @@
         <span>DokTrak <span class="lp-brand-x" aria-hidden="true">
       </a>
 
-      <nav class="lp-nav-links" aria-label="Landing navigation">
-        <a href="#features">Features</a>
-        <a href="#workflow">How it works</a>
-      </nav>
-
+      
       <div class="lp-nav-actions">
         {% if request.user.is_authenticated %}
           <a href="{% url 'index' %}" class="lp-btn lp-btn-light">Open dashboard →</a>
         {% else %}
           <a href="{% url 'select_company' %}" class="lp-btn lp-btn-ghost-dark">Sign in</a>
-          <a href="{% url 'register' %}" class="lp-btn lp-btn-light">Get started</a>
+          <a href="#partnerDemoForm" class="lp-btn lp-btn-light">Get started</a>
         {% endif %}
       </div>
     </div>
