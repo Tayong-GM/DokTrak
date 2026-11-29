@@ -61,9 +61,7 @@
       <!-- superuser guard -->  
       {% else %}
 
-        <li class="nav-item mt-3">
-          <h6 class="ps-4 ms-2 text-uppercase text-xs font-weight-bolder opacity-6">Home</h6>
-        </li>
+       
 
         
 
@@ -88,9 +86,7 @@
           </a>
         </li>
 
-        <li class="nav-item mt-3">
-          <h6 class="ps-4 ms-2 text-uppercase text-xs font-weight-bolder opacity-6">Features</h6>
-        </li>
+        
 
         <li class="nav-item">
           <a class="nav-link {% if segment == 'create_file' %}active{% endif %}" href="{% url "create_file" %}">
@@ -203,9 +199,7 @@
         
 
 
-        <li class="nav-item mt-3">
-          <h6 class="ps-4 ms-2 text-uppercase text-xs font-weight-bolder opacity-6">Devider</h6>
-        </li>
+     
         
                 {% if request.user.is_authenticated %}
         <li class="nav-item">

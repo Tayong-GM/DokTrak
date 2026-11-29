@@ -3,7 +3,7 @@ from django.urls import path
 from . import views
 from .create_file_view import create_file as create_file_page
 from .scan_document_view import scan_document as scan_document_page
-from .recent_files_view import recent_files as recent_files_page, archived_files as archived_files_page, archive_file, edit_file, delete_file
+from .recent_files_view import recent_files as recent_files_page, archived_files as archived_files_page, archive_file, edit_file, delete_file, unarchive_file
 from .dashboard_view import dashboard as dashboard_page
 from .handoff_view import (inbox, sent, send_file, receive_file,
                            forward_file, inbox_status, review_file, recall_transfer, respond_recall,
@@ -19,6 +19,7 @@ urlpatterns = [
     path('recent-files/', recent_files_page, name='recent_files'),
     path('archived-files/', archived_files_page, name='archived_files'),
     path('files/<int:pk>/archive/', archive_file, name='archive_file'),
+    path('files/<int:pk>/unarchive/', unarchive_file, name='unarchive_file'),
     path('files/<int:pk>/edit/', edit_file, name='edit_file'),
     path('files/<int:pk>/delete/', delete_file, name='delete_file'),
     path('inbox/', inbox, name='inbox'),

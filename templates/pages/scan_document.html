@@ -6,25 +6,32 @@
 {% block extra_css %}
 <link href="{% static 'assets/css/create_file.css' %}" rel="stylesheet" />
 <style>
-  .dk-preview { display: block; max-width: 100%; max-height: 380px; margin-top: .85rem; border-radius: .85rem; box-shadow: 0 10px 25px rgba(13, 148, 136, .2); }
-  .scan-result { background:#fff; border-radius:1rem; padding:1.4rem; box-shadow:0 20px 27px rgba(0,0,0,.05); margin-bottom:1.5rem; border-left:4px solid #0d9488; }
-  .scan-result.no-match,.scan-result.problem { border-left-color:#dc2626; }
-  .scan-result h6 { color:#164e63; font-weight:700; }
-  .scan-details { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:.9rem; }
-  .scan-detail { padding:.75rem; border-radius:.65rem; background:#f8fafc; }
-  .scan-detail span { display:block; color:#64748b; font-size:.72rem; text-transform:uppercase; letter-spacing:.03em; }
-  .scan-detail strong { display:block; color:#1e293b; margin-top:.2rem; overflow-wrap:anywhere; }
+  .dk-preview {
+    display: block; max-width: 100%; max-height: 380px; margin-top: 12px;
+    border: 1px solid var(--dt-line); border-radius: var(--dt-radius-sm);
+  }
+  .scan-result {
+    background: var(--dt-surface); border: 1px solid var(--dt-line);
+    border-left: 3px solid var(--dt-accent); border-radius: var(--dt-radius-sm);
+    padding: 20px; margin-bottom: 20px;
+  }
+  .scan-result.no-match, .scan-result.problem { border-left-color: var(--dt-danger); }
+  .scan-result h6 { color: var(--dt-ink); font-size: var(--dt-text-md); font-weight: 600; margin-bottom: 12px; }
+  .scan-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+  .scan-detail { padding: 10px 12px; border: 1px solid var(--dt-line); border-radius: var(--dt-radius-sm); background: var(--dt-bg); }
+  .scan-detail span { display: block; color: var(--dt-muted); font-size: var(--dt-text-xs); font-weight: 500; }
+  .scan-detail strong { display: block; color: var(--dt-ink); font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 </style>
 {% endblock extra_css %}
 
 {% block content %}
-<div class="container-fluid py-4 dk">
+<div class="container-fluid px-0 dk">
   <div class="row">
     <div class="col-12 col-xl-10 mx-auto">
 
       <div class="dk-hero mb-4">
-        <div class="d-flex align-items-center gap-2 mb-1"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white" aria-hidden="true"><path d="M14 4h2l2 3h3v13H3V7h3l2-3h2"/><circle cx="12" cy="13" r="4"/></svg><h5 class="text-white mb-0">{{ page.title }}</h5></div>
-        <p class="text-white opacity-8 text-sm mb-0">{{ page.subtitle }}</p>
+        <h5 class="mb-1">{{ page.title }}</h5>
+        <p class="mb-0">{{ page.subtitle }}</p>
       </div>
 
       {% for message in messages %}
@@ -38,7 +45,7 @@
         <section class="scan-result problem" role="alert"><h6>Could not check this scan</h6><p class="mb-0">{{ scan_error }}</p></section>
       {% elif searched and match %}
         <section class="scan-result" role="status">
-          <h6><i class="fas fa-check-circle me-2"></i>Matching file found</h6>
+          <h6><i class="fas fa-check-circle me-2" style="color:var(--dt-accent)"></i>Matching file found</h6>
           <div class="scan-details">
             <div class="scan-detail"><span>Reference no.</span><strong>{{ match.reference_no }}</strong></div>
             <div class="scan-detail"><span>Title</span><strong>{{ match.title }}</strong></div>
@@ -46,7 +53,7 @@
             <div class="scan-detail"><span>To office</span><strong>{{ match.to_office|default:"Not specified" }}</strong></div>
             <div class="scan-detail"><span>Type</span><strong>{{ match.doc_type|default:"Not specified" }}</strong></div>
             <div class="scan-detail"><span>Priority</span><strong>{{ match.get_priority_display|default:match.priority|title }}</strong></div>
-            <div class="scan-detail"><span>Status</span><strong>{{ match.get_status_display|default:match.status|title }}</strong></div>
+            <div class="scan-detail"><span>Status</span><strong><span class="dt-status dt-status-{{ match.status }}">{{ match.get_status_display|default:match.status|title }}</span></strong></div>
             {% if match.status == 'completed' %}<div class="scan-detail"><span>Completed at</span><strong>{% if match.completed_at %}{{ match.completed_at|date:"M d, Y g:i A" }} PHT{% else %}Time unavailable{% endif %}</strong></div>{% else %}<div class="scan-detail"><span>Due date</span><strong>{{ match.due_date|date:"M d, Y"|default:"No due date" }}{% if match.due_time %} at {{ match.due_time|time:"g:i A" }} PHT{% endif %}</strong></div>{% endif %}
             <div class="scan-detail"><span>Confidential</span><strong>{% if match.confidential %}Yes{% else %}No{% endif %}</strong></div>
             {% if match.description %}<div class="scan-detail"><span>Description</span><strong>{{ match.description }}</strong></div>{% endif %}
@@ -54,7 +61,7 @@
           {% if match.attachment %}<a class="dk-btn dk-btn-sm mt-3" href="{{ match.attachment.url }}" target="_blank" rel="noopener">Open saved attachment</a>{% endif %}
         </section>
       {% elif searched %}
-        <section class="scan-result no-match" role="status"><h6><i class="fas fa-exclamation-triangle me-2"></i>No matching file found</h6><p class="mb-0">This file doesn't exist in the saved attachments, or the scan text didn't match closely enough. Try a clearer image or verify the document was added on the Create File page.</p></section>
+        <section class="scan-result no-match" role="status"><h6><i class="fas fa-exclamation-triangle me-2" style="color:var(--dt-danger)"></i>No matching file found</h6><p class="mb-0">This file doesn't exist in the saved attachments, or the scan text didn't match closely enough. Try a clearer image or verify the document was added on the Create file page.</p></section>
       {% endif %}
 
       <form method="post" enctype="multipart/form-data" novalidate>
@@ -64,13 +71,13 @@
         <div class="card dk-card mb-4">
           <div class="dk-card-head">
             <div class="dk-icon">
-              {% if section.icon == 'fa-camera' %}<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h2l2 3h3v13H3V7h3l2-3h2"/><circle cx="12" cy="13" r="4"/></svg>
-              {% elif section.icon == 'fa-link' %}<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-              {% else %}<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>{% endif %}
+              {% if section.icon == 'fa-camera' %}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h2l2 3h3v13H3V7h3l2-3h2"/><circle cx="12" cy="13" r="4"/></svg>
+              {% elif section.icon == 'fa-link' %}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              {% else %}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>{% endif %}
             </div>
             <div>
               <h6 class="mb-0">{{ section.title }}</h6>
-              {% if section.description %}<p class="text-xs text-secondary mb-0">{{ section.description }}</p>{% endif %}
+              {% if section.description %}<p class="mb-0" style="font-size:var(--dt-text-xs);color:var(--dt-muted);">{{ section.description }}</p>{% endif %}
             </div>
           </div>
           <div class="card-body pt-3">

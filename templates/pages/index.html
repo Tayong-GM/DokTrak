@@ -6,80 +6,94 @@
 {% block extra_css %}
 <link href="{% static 'assets/css/create_file.css' %}" rel="stylesheet" />
 <style>
-  a.dk-btn { display: inline-block; text-decoration: none; }
-  .dk-btn-sm { padding: .55rem 1.1rem; }
+  a.dk-btn { display: inline-flex; text-decoration: none; }
 
-  /* hero quick-track box */
-  .db-track { position: relative; z-index: 1; display: flex; gap: .5rem; min-width: 280px; }
-  .db-track input { border: 0; border-radius: .6rem; padding: .65rem .9rem; font-size: .8rem; min-width: 0; flex: 1; }
-  .db-track button { border: 0; border-radius: .6rem; padding: 0 1rem; color: var(--dk-primary-dark); background: #fff; font-weight: 700; font-size: .75rem; }
-  .db-hero-actions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: .5rem; }
+  .db-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
-  /* stat cards */
-  .db-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .85rem; }
-  .db-stat { display: flex; align-items: center; gap: .8rem; padding: 1rem; text-decoration: none; background: #fff; border-radius: 1rem;
-             box-shadow: 0 20px 27px 0 rgba(0,0,0,.05); transition: transform .12s; }
-  .db-stat:hover { transform: translateY(-2px); }
-  .db-stat .dk-icon { width: 2.7rem; height: 2.7rem; }
-  .db-stat.danger .dk-icon { background-image: linear-gradient(310deg, #b91c1c, #ef4444); box-shadow: 0 4px 10px rgba(220,38,38,.3); }
-  .db-stat b { display: block; font-size: 1.45rem; line-height: 1.1; color: var(--dk-text); }
-  .db-stat span { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--dk-muted); }
-  .db-stat.danger b { color: var(--dk-danger); }
+  /* Stat cards */
+  .db-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .db-stat {
+    display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+    text-decoration: none; background: var(--dt-surface);
+    border: 1px solid var(--dt-line); border-radius: var(--dt-radius-sm);
+  }
+  .db-stat:hover { background: var(--dt-bg); }
+  .db-stat .dk-icon { width: 36px; height: 36px; }
+  .db-stat.danger .dk-icon { background: var(--dt-danger-tint); color: var(--dt-danger); }
+  .db-stat b {
+    display: block; font-size: var(--dt-text-lg); font-weight: 600;
+    line-height: 1.2; color: var(--dt-ink); font-variant-numeric: tabular-nums;
+  }
+  .db-stat span { display: block; font-size: var(--dt-text-xs); font-weight: 500; color: var(--dt-muted); }
+  .db-stat.danger b { color: var(--dt-danger); }
 
-  /* chart cards */
-  .db-chart { position: relative; height: 280px; }
-  .db-nodata { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: .85rem; color: var(--dk-muted); }
-  .db-rate { margin-top: 1rem; }
-  .db-rate .bar { height: 8px; border-radius: 99px; background: #e9edf2; overflow: hidden; }
-  .db-rate .bar span { display: block; height: 100%; border-radius: 99px; background-image: var(--dk-gradient); }
+  /* Lists */
+  .db-card-title {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px; border-bottom: 1px solid var(--dt-line);
+  }
+  .db-card-title h6 { margin: 0; font-size: var(--dt-text-md); font-weight: 600; color: var(--dt-ink); }
+  .db-card-title a { font-size: var(--dt-text-xs); font-weight: 500; color: var(--dt-accent); text-decoration: none; }
+  .db-card-title a:hover { text-decoration: underline; }
 
-  /* lists */
   .db-list { list-style: none; margin: 0; padding: 0; }
-  .db-item { display: flex; align-items: center; gap: .8rem; padding: .8rem 0; border-bottom: 1px solid #f0f3f6; text-decoration: none; }
+  .db-item {
+    display: flex; align-items: center; gap: 12px; padding: 10px 0;
+    border-bottom: 1px solid var(--dt-line); text-decoration: none;
+  }
   .db-item:last-child { border-bottom: 0; }
-  .db-item:hover .db-item-title { color: var(--dk-primary-dark); }
-  .db-dot { width: .6rem; height: .6rem; flex: 0 0 auto; border-radius: 50%; background: var(--dk-primary-light); }
-  .db-dot.late { background: var(--dk-danger); }
-  .db-dot.soon { background: #f59e0b; }
+  .db-item:hover .db-item-title { color: var(--dt-accent); }
+  .db-dot { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: var(--dt-accent); }
+  .db-dot.late { background: var(--dt-danger); }
+  .db-dot.soon { background: var(--dt-status-pending); }
   .db-item-main { flex: 1; min-width: 0; }
-  .db-item-title { display: block; font-size: .85rem; font-weight: 600; color: var(--dk-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .db-item-sub { display: block; font-size: .72rem; color: var(--dk-muted); }
-  .db-item-sub.late { color: var(--dk-danger); font-weight: 700; }
-  .db-item-sub.soon { color: #c2410c; font-weight: 700; }
-  .db-st { font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; padding: .22rem .55rem; border-radius: .4rem; background: #eef2f6; color: var(--dk-muted); white-space: nowrap; }
-  .db-st.s-completed { background: var(--dk-tint); color: var(--dk-primary-dark); }
-  .db-st.s-in_progress { background: #dbeafe; color: #1d4ed8; }
-  .db-st.s-returned { background: #fef3c7; color: #b45309; }
-  .db-empty { text-align: center; padding: 2rem 1rem; font-size: .85rem; color: var(--dk-muted); }
-  .db-empty i { display: block; margin-bottom: .5rem; font-size: 1.6rem; color: var(--dk-primary-light); }
-  .db-card-title { display: flex; align-items: center; justify-content: space-between; padding: 1.1rem 1.4rem 0; }
-  .db-card-title a { font-size: .75rem; font-weight: 700; color: var(--dk-primary-dark); text-decoration: none; }
+  .db-item-title {
+    display: block; font-size: var(--dt-text-sm); font-weight: 500; color: var(--dt-ink);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .db-item-sub {
+    display: block; font-size: var(--dt-text-xs); color: var(--dt-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .db-item-sub.late { color: var(--dt-danger); font-weight: 500; }
+  .db-item-sub.soon { color: var(--dt-status-pending); font-weight: 500; }
+
+  /* Status indicator: dot + word */
+  .db-st {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: var(--dt-text-xs); font-weight: 500; color: var(--dt-ink); white-space: nowrap;
+  }
+  .db-st::before {
+    content: ""; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--dt-status-pending); flex-shrink: 0;
+  }
+  .db-st.s-pending::before { background: var(--dt-status-pending); }
+  .db-st.s-in_progress::before { background: var(--dt-status-progress); }
+  .db-st.s-returned::before { background: var(--dt-status-returned); }
+  .db-st.s-completed::before { background: var(--dt-status-documented); }
+
+  .db-empty { text-align: center; padding: 32px 16px; font-size: var(--dt-text-sm); color: var(--dt-muted); }
+  .db-empty i { display: block; margin-bottom: 8px; font-size: 20px; color: var(--dt-muted); }
 </style>
 {% endblock extra_css %}
 
 {% block content %}
-<div class="container-fluid py-4 dk">
+<div class="container-fluid px-0 dk">
 
-  <!-- ===== Hero: welcome, quick actions, quick track ===== -->
-  <div class="dk-hero mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+  <div class="dk-hero mb-4 d-flex flex-wrap align-items-end justify-content-between gap-3">
     <div>
-      <h5 class="text-white mb-1">{% if request.user.is_authenticated %}Welcome back, {{ request.user.first_name|default:request.user.username }}{% else %}Welcome to DokTrak{% endif %}</h5>
-      <p class="text-white opacity-8 text-sm mb-3">{{ stats.total }} file{{ stats.total|pluralize }} tracked{% if stats.overdue %} &middot; <b>{{ stats.overdue }} overdue</b>{% endif %}</p>
-      <div class="db-hero-actions">
-        <a href="{% url 'create_file' %}" class="dk-btn dk-btn-ghost dk-btn-sm"><i class="fas fa-plus me-1"></i> Create File</a>
-        <a href="{% url 'scan_document' %}" class="dk-btn dk-btn-ghost dk-btn-sm"><i class="fas fa-camera me-1"></i> Scan Document</a>
-      </div>
+      <h5 class="mb-1">{% if request.user.is_authenticated %}Welcome back, {{ request.user.first_name|default:request.user.username }}{% else %}Welcome to DokTrak{% endif %}</h5>
+      <p class="mb-0">{{ stats.total }} file{{ stats.total|pluralize }} tracked{% if stats.overdue %} &middot; <strong style="color:var(--dt-danger)">{{ stats.overdue }} overdue</strong>{% endif %}</p>
     </div>
-    <!-- <form method="get" action="{% url 'recent_files' %}" class="db-track">
-      <input type="search" name="q" placeholder="Find a file by reference or title" aria-label="Find a file">
-      <button type="submit"><i class="fas fa-search"></i></button>
-    </form> -->
+    <div class="db-hero-actions">
+      <a href="{% url 'create_file' %}" class="dk-btn dk-btn-sm"><i class="fas fa-plus"></i> Create file</a>
+      <a href="{% url 'scan_document' %}" class="dk-btn dk-btn-ghost dk-btn-sm"><i class="fas fa-camera"></i> Scan document</a>
+    </div>
   </div>
 
-  <!-- ===== Count cards (click to open the filtered list) ===== -->
   <div class="db-stats mb-4">
     <a class="db-stat" href="{% url 'recent_files' %}">
-      <div class="dk-icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-stack preview-icon"><path d="M11 21a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1"/><path d="M16 16a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1"/><path d="M21 6a2 2 0 0 0-.586-1.414l-2-2A2 2 0 0 0 17 2h-3a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1z"/></svg><i class="fas fa-folder-open"></i></div>
+      <div class="dk-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 21a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1"/><path d="M16 16a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1"/><path d="M21 6a2 2 0 0 0-.586-1.414l-2-2A2 2 0 0 0 17 2h-3a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1z"/></svg></div>
       <div><b>{{ stats.total }}</b><span>All files</span></div>
     </a>
     {% for value, label, n in stats.by_status %}
@@ -87,11 +101,9 @@
     <a class="db-stat" href="{% if value == 'returned' %}{% url 'inbox' %}?status=returned{% else %}{% url 'recent_files' %}?status={{ value }}{% endif %}">
       <div class="dk-icon">
         {% if value == 'pending' %}
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-        {% elif value == 'completed' %}
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
         {% elif value == 'returned' %}
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 14-4-4 4-4"/><path d="M5 10h9a5 5 0 0 1 0 10h-2"/></svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 14-4-4 4-4"/><path d="M5 10h9a5 5 0 0 1 0 10h-2"/></svg>
         {% else %}
         <i class="fas fa-file-alt" aria-hidden="true"></i>
         {% endif %}
@@ -101,17 +113,16 @@
     {% endif %}
     {% endfor %}
     <a class="db-stat danger" href="{% url 'recent_files' %}?status=overdue">
-      <div class="dk-icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-exclamation-point preview-icon"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><i class="fas fa-exclamation-triangle"></i></div>
+      <div class="dk-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></div>
       <div><b>{{ stats.overdue }}</b><span>Overdue</span></div>
     </a>
   </div>
 
-  <!-- ===== Inbox and sent activity ===== -->
   <div class="row g-4 mb-4">
     <div class="col-lg-6">
       <div class="card dk-card h-100">
-        <div class="db-card-title"><h6 class="mb-0"><i class="fas fa-inbox me-2 text-primary"></i>Inbox</h6><a href="{% url 'inbox' %}">View inbox</a></div>
-        <div class="card-body">
+        <div class="db-card-title"><h6>Inbox</h6><a href="{% url 'inbox' %}">View inbox</a></div>
+        <div class="card-body py-2 px-4">
           {% if request.user.is_authenticated %}{% if inbox_files %}<ul class="db-list">
             {% for f in inbox_files %}<li><a class="db-item" href="{% url 'inbox' %}?q={{ f.reference_no|urlencode }}"><span class="db-dot"></span><span class="db-item-main"><span class="db-item-title">{{ f.title }}</span><span class="db-item-sub">{{ f.reference_no }} &middot; Updated {{ f.updated_at|timesince }} ago</span></span><span class="db-st s-{{ f.status }}">{{ f.status_label }}</span></a></li>{% endfor %}
           </ul>{% else %}<div class="db-empty"><i class="fas fa-inbox"></i>Your inbox is empty.<br><a href="{% url 'inbox' %}">Open inbox</a></div>{% endif %}{% else %}<div class="db-empty"><i class="fas fa-user-lock"></i>Sign in to view your inbox.</div>{% endif %}
@@ -120,8 +131,8 @@
     </div>
     <div class="col-lg-6">
       <div class="card dk-card h-100">
-        <div class="db-card-title"><h6 class="mb-0"><i class="fas fa-paper-plane me-2 text-primary"></i>Sent</h6><a href="{% url 'sent' %}">View sent</a></div>
-        <div class="card-body">
+        <div class="db-card-title"><h6>Sent</h6><a href="{% url 'sent' %}">View sent</a></div>
+        <div class="card-body py-2 px-4">
           {% if request.user.is_authenticated %}{% if sent_files %}<ul class="db-list">
             {% for transfer in sent_files %}<li><a class="db-item" href="{% url 'sent' %}?q={{ transfer.document.reference_no|urlencode }}"><span class="db-dot"></span><span class="db-item-main"><span class="db-item-title">{{ transfer.document.title }}</span><span class="db-item-sub">To {{ transfer.recipient.get_full_name|default:transfer.recipient.username }} &middot; {{ transfer.sent_at|timesince }} ago</span></span><span class="db-st s-{{ transfer.document.status }}">{{ transfer.status_label }}</span></a></li>{% endfor %}
           </ul>{% else %}<div class="db-empty"><i class="fas fa-paper-plane"></i>You haven't sent any files yet.<br><a href="{% url 'sent' %}">Open sent files</a></div>{% endif %}{% else %}<div class="db-empty"><i class="fas fa-user-lock"></i>Sign in to view sent files.</div>{% endif %}
@@ -130,12 +141,11 @@
     </div>
   </div>
 
-  <!-- ===== Needs attention + Recent files ===== -->
   <div class="row g-4">
     <div class="col-lg-7">
       <div class="card dk-card h-100">
-        <div class="db-card-title"><h6 class="mb-0">Needs attention</h6><a href="{% url 'recent_files' %}?status=overdue">View overdue</a></div>
-        <div class="card-body">
+        <div class="db-card-title"><h6>Needs attention</h6><a href="{% url 'recent_files' %}?status=overdue">View overdue</a></div>
+        <div class="card-body py-2 px-4">
           {% if attention %}
           <ul class="db-list">
             {% for f in attention %}
@@ -144,7 +154,7 @@
                 <span class="db-dot {{ f.due_class }}"></span>
                 <span class="db-item-main">
                   <span class="db-item-title">{{ f.title }}</span>
-                  <span class="db-item-sub {{ f.due_class }}">{{ f.due_note }}{% if f.due_time %} · {{ f.due_time|time:"g:i A" }} PHT{% endif %}</span>
+                  <span class="db-item-sub {{ f.due_class }}">{{ f.due_note }}{% if f.due_time %} &middot; {{ f.due_time|time:"g:i A" }} PHT{% endif %}</span>
                   <span class="db-item-sub">{{ f.reference_no }}{% if f.to_office %} &middot; to {{ f.to_office }}{% endif %}</span>
                 </span>
                 <span class="db-st s-{{ f.status }}">{{ f.status_label }}</span>
@@ -161,8 +171,8 @@
 
     <div class="col-lg-5">
       <div class="card dk-card h-100">
-        <div class="db-card-title"><h6 class="mb-0">Recent files</h6><a href="{% url 'recent_files' %}">View all</a></div>
-        <div class="card-body">
+        <div class="db-card-title"><h6>Recent files</h6><a href="{% url 'recent_files' %}">View all</a></div>
+        <div class="card-body py-2 px-4">
           {% if recent %}
           <ul class="db-list">
             {% for f in recent %}
@@ -179,14 +189,13 @@
             {% endfor %}
           </ul>
           {% else %}
-          <div class="db-empty"><i class="fas fa-folder-open"></i>No files yet.<br><a href="{% url 'create_file' %}" class="dk-btn dk-btn-sm mt-3"><i class="fas fa-plus me-1"></i> Create your first file</a></div>
+          <div class="db-empty"><i class="fas fa-folder-open"></i>No files yet.<br><a href="{% url 'create_file' %}" class="dk-btn dk-btn-sm mt-3"><i class="fas fa-plus"></i> Create your first file</a></div>
           {% endif %}
         </div>
       </div>
     </div>
   </div>
 </div>
-
 {% endblock content %}
 
 {% block extra_js %}
