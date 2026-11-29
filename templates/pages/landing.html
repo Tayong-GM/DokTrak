@@ -20,7 +20,7 @@
         <span class="lp-brand-mark" aria-hidden="true">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>
         </span>
-        <span>DokTrak <span class="lp-brand-x" aria-hidden="true">
+        <span>DokTrak <span class="lp-brand-x" aria-hidden="true"></span>
       </a>
 
       
@@ -308,134 +308,223 @@
     </div>
   </footer>
 
-  <script>
+ <script>
     (function () {
       var canvas = document.getElementById('lpHeroCanvas');
       if (!canvas) return;
       var hero = canvas.parentElement;
       var ctx = canvas.getContext('2d');
+      var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       var WORD = 'DOKTRAK';
-      var GAP_X = 132;
-      var GAP_Y = 56;
-      var RADIUS = 190;
-      var PUSH = 22;
-      var TILT = 0.16;
-      var SPRING = 0.12;
-      var FRICTION = 0.80;
-      var DRIFT_X = 6;
-      var DRIFT_Y = 4;
-      var DRIFT_SPEED = 0.0012;
+      var ROWS = 9;                 // stacked copies of the word, side by side along the swoosh
+      var STEP = 30;                // distance between neighbouring rows
+      var SAMPLES = 140;            // points used to measure each curve
+      var w = 0, h = 0, dpr = 1, raf = 0, lastFrame = 0, visible = true;
+      var scale = 1, alphaScale = 1;
+      // Pointer reaction: letters near the cursor push away, swell and light up.
+      var RADIUS = 190, PUSH = 40, LIT = 'rgb(240, 253, 246)';
+      var tx = 0, ty = 0, mx = 0, my = 0;       // pointer target and its smoothed position
+      var infl = 0, targetInfl = 0, lastTick = 0; // how strongly the reaction is on (eases in and out)           // smaller and fainter on narrow screens, where the text column sits on top of the curve
+      var family = getComputedStyle(hero).fontFamily;
 
-      var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      var words = [];
-      var mouse = { x: -9999, y: -9999, active: false };
-      var raf = 0;
+      // Each row is one curve of repeating DOKTRAK. The middle rows are larger and bolder,
+      // the outer ones smaller and fainter, so the stack reads as one shape.
+      var rows = [];
+      for (var i = 0; i < ROWS; i++) {
+        var edge = Math.abs(i - (ROWS - 1) / 2) / ((ROWS - 1) / 2);      // 0 in the middle, 1 at the edges
+        rows.push({
+          spread: (i - (ROWS - 1) / 2) * STEP,
+          size: Math.round(21 - edge * 8),
+          weight: edge < 0.45 ? 700 : 500,
+          alpha: 0.36 - edge * 0.24,
+          color: i % 3 === 0 ? '47, 166, 120' : '205, 238, 220',
+          flow: 0.014 + (i % 4) * 0.005,                                // px per ms the letters travel along the curve
+          sway: 0.00035 + (i % 5) * 0.00012,                            // how fast the curve itself drifts
+          phase: i * 0.42,
+          glyphs: [],
+          period: 0
+        });
+      }
+
+      var px = new Float32Array(SAMPLES + 1);
+      var py = new Float32Array(SAMPLES + 1);
+      var pl = new Float32Array(SAMPLES + 1);
+
+      function buildGlyphs() {
+        rows.forEach(function (row) {
+          row.px = Math.round(row.size * scale);
+          ctx.font = row.weight + ' ' + row.px + 'px ' + family;
+          var track = row.px * 0.22, x = 0;
+          row.glyphs = [];
+          for (var k = 0; k < WORD.length; k++) {
+            var cw = ctx.measureText(WORD.charAt(k)).width;
+            row.glyphs.push({ ch: WORD.charAt(k), x: x + cw / 2 });
+            x += cw + track;
+          }
+          row.width = x - track;                                        // width of one word
+          row.period = row.width + row.px * 1.6;                      // the word plus a gap before the next copy
+        });
+      }
 
       function setup() {
         var rect = hero.getBoundingClientRect();
-        var dpr = Math.min(window.devicePixelRatio || 1, 2);
-        var w = rect.width;
-        var h = rect.height;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = rect.width;
+        h = rect.height;
         canvas.width = w * dpr;
         canvas.height = h * dpr;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        scale = w < 760 ? 0.78 : 1;
+        alphaScale = w < 760 ? 0.5 : 1;
+        buildGlyphs();
+        if (reduced) draw(6000);
+      }
 
-        words = [];
-        var row = 0;
-        for (var y = GAP_Y / 2; y < h + GAP_Y; y += GAP_Y) {
-          var offsetX = (row % 2) * (GAP_X / 2);
-          for (var x = -offsetX; x < w + GAP_X; x += GAP_X) {
-            words.push({ ox: x, oy: y, x: x, y: y, vx: 0, vy: 0, rot: 0, vr: 0, phase: x * 0.008 + y * 0.012 });
-          }
-          row++;
+      // Same swoosh as before: a cubic curve from the top right, down and left, then out to the bottom right.
+      function samplePath(row, now) {
+        var t = now * row.sway + row.phase;
+        var s = row.spread;
+        var x0 = w * 0.78 + s * 1.3,                  y0 = -60;
+        var x1 = w * 0.40 + s * 0.6 + Math.sin(t) * 26, y1 = h * 0.46 + s * 0.4;
+        var x2 = w * 0.22 + s * 0.35 + Math.cos(t * 0.8) * 32, y2 = h * 0.72 + s * 0.6;
+        var x3 = w * 1.05,                            y3 = h * 0.98 + s * 1.5;
+        for (var j = 0; j <= SAMPLES; j++) {
+          var u = j / SAMPLES, v = 1 - u;
+          var a = v * v * v, b = 3 * v * v * u, c = 3 * v * u * u, d = u * u * u;
+          px[j] = a * x0 + b * x1 + c * x2 + d * x3;
+          py[j] = a * y0 + b * y1 + c * y2 + d * y3;
+          pl[j] = j ? pl[j - 1] + Math.hypot(px[j] - px[j - 1], py[j] - py[j - 1]) : 0;
         }
+        return pl[SAMPLES];
+      }
 
-        if (reduced) {
-          draw(0);
-        } else if (!raf) {
-          raf = requestAnimationFrame(draw);
+      function locate(d) {
+        var lo = 0, hi = SAMPLES - 1;
+        while (lo < hi) {
+          var mid = (lo + hi + 1) >> 1;
+          if (pl[mid] <= d) lo = mid; else hi = mid - 1;
+        }
+        return lo;
+      }
+
+      function drawRow(row, now) {
+        var total = samplePath(row, now);
+        var glyphs = row.glyphs, period = row.period;
+        var shift = (now * row.flow) % period;
+        ctx.font = row.weight + ' ' + row.px + 'px ' + family;
+        var rowColor = 'rgb(' + row.color + ')', lit = false;
+        ctx.fillStyle = rowColor;
+        var R = RADIUS * scale, R2 = R * R, push = PUSH * scale;
+
+        for (var base = shift - period; base < total; base += period) {
+          // Where the curve runs right-to-left, lay the word out backwards along it,
+          // so the letters still read DOKTRAK from left to right.
+          var jm = locate(Math.max(0, Math.min(total, base + row.width / 2)));
+          var mirrored = px[jm + 1] - px[jm] < 0;
+
+          for (var k = 0; k < glyphs.length; k++) {
+            var d = mirrored ? base + row.width - glyphs[k].x : base + glyphs[k].x;
+            if (d < 0 || d > total) continue;
+            var j = locate(d);
+            var seg = pl[j + 1] - pl[j] || 1, f = (d - pl[j]) / seg;
+            var x = px[j] + (px[j + 1] - px[j]) * f;
+            var y = py[j] + (py[j + 1] - py[j]) * f;
+
+            // Letters stay upright, with a slight lean that follows the curve.
+            var angle = Math.atan2(py[j + 1] - py[j], px[j + 1] - px[j]);
+            if (angle > Math.PI / 2) angle -= Math.PI;
+            if (angle < -Math.PI / 2) angle += Math.PI;
+            var lean = angle * 0.3, cos = Math.cos(lean), sin = Math.sin(lean);
+
+            // Fade in at the top of the curve and out at the far end.
+            var along = d / total;
+            var fade = Math.min(1, along * 6) * Math.min(1, (1 - along) * 3.5);
+
+            // Reaction to the pointer: smooth falloff from the cursor outwards.
+            var grow = 1, boost = 0;
+            if (infl > 0) {
+              var dx = x - mx, dy = y - my, dist2 = dx * dx + dy * dy;
+              if (dist2 < R2) {
+                var dist = Math.sqrt(dist2) || 1;
+                var near = 1 - dist / R;
+                near = near * near * infl;
+                x += dx / dist * push * near;
+                y += dy / dist * push * near;
+                grow = 1 + 0.75 * near;
+                boost = near;
+              }
+            }
+            var isLit = boost > 0.08;
+            if (isLit !== lit) { ctx.fillStyle = isLit ? LIT : rowColor; lit = isLit; }
+
+            ctx.globalAlpha = Math.min(1, row.alpha * alphaScale * fade + boost * 0.55 * Math.min(1, fade * 2));
+            ctx.setTransform(dpr * cos * grow, dpr * sin * grow, -dpr * sin * grow, dpr * cos * grow, dpr * x, dpr * y);
+            ctx.fillText(glyphs[k].ch, 0, 0);
+          }
         }
       }
 
       function draw(now) {
         raf = 0;
-        var w = hero.clientWidth;
-        var h = hero.clientHeight;
-        ctx.clearRect(0, 0, w, h);
-
-        ctx.font = '700 14px "Public Sans", system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-
-        var t = (now || 0) * DRIFT_SPEED;
-        var r2 = RADIUS * RADIUS;
-
-        for (var i = 0; i < words.length; i++) {
-          var item = words[i];
-          var tx = item.ox;
-          var ty = item.oy;
-          var trot = 0;
-          var strength = 0;
-
-          if (!reduced) {
-            tx += Math.sin(t + item.phase) * DRIFT_X;
-            ty += Math.cos(t * 0.85 + item.phase) * DRIFT_Y;
-            trot += Math.sin(t * 0.7 + item.phase) * 0.025;
-          }
-
-          if (mouse.active && !reduced) {
-            var dx = item.ox - mouse.x;
-            var dy = item.oy - mouse.y;
-            var dist2 = dx * dx + dy * dy;
-            if (dist2 < r2 && dist2 > 0.01) {
-              var dist = Math.sqrt(dist2);
-              strength = 1 - dist / RADIUS;
-              var ease = strength * strength;
-              tx += (dx / dist) * PUSH * ease;
-              ty += (dy / dist) * PUSH * ease;
-              trot += (dx / RADIUS) * TILT * strength;
-            }
-          }
-
-          item.vx = (item.vx + (tx - item.x) * SPRING) * FRICTION;
-          item.vy = (item.vy + (ty - item.y) * SPRING) * FRICTION;
-          item.vr = (item.vr + (trot - item.rot) * SPRING) * FRICTION;
-          item.x += item.vx;
-          item.y += item.vy;
-          item.rot += item.vr;
-
-          var alpha = 0.12 + strength * 0.58;
-          ctx.fillStyle = 'rgba(255, 255, 255, ' + alpha.toFixed(3) + ')';
-
-          var scale = 1 + strength * 0.16;
-          ctx.save();
-          ctx.translate(item.x, item.y);
-          ctx.rotate(item.rot);
-          ctx.scale(scale, scale);
-          ctx.fillText(WORD, 0, 0);
-          ctx.restore();
-        }
-
+        var dt = lastTick ? Math.min(now - lastTick, 64) : 16;
+        lastTick = now;
         if (!reduced) {
-          raf = requestAnimationFrame(draw);
+          mx += (tx - mx) * (1 - Math.exp(-dt / 90));
+          my += (ty - my) * (1 - Math.exp(-dt / 90));
+          infl += (targetInfl - infl) * (1 - Math.exp(-dt / 140));
+          if (infl < 0.002 && !targetInfl) infl = 0;
         }
+        // Idle drift needs about 30 fps; while the cursor is involved, run at full speed.
+        if (reduced || infl > 0 || now - lastFrame >= 33) {                         // about 30 frames a second is plenty for slow drift
+          lastFrame = now;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.globalAlpha = 1;
+          ctx.clearRect(0, 0, w, h);
+
+          // Soft green glow behind the apex of the curve
+          var glow = ctx.createRadialGradient(w * 0.44, h * 0.62, 10, w * 0.44, h * 0.62, w * 0.42);
+          glow.addColorStop(0, 'rgba(47, 166, 120, 0.16)');
+          glow.addColorStop(1, 'rgba(7, 23, 18, 0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          for (var i = 0; i < rows.length; i++) drawRow(rows[i], now || 0);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.globalAlpha = 1;
+        }
+        if (!reduced && visible) raf = requestAnimationFrame(draw);
+      }
+
+      function start() {
+        setup();
+        if (!reduced && !raf) raf = requestAnimationFrame(draw);
+      }
+
+      if (!reduced) {
+        var follow = function (e) {
+          var r = hero.getBoundingClientRect();
+          tx = e.clientX - r.left;
+          ty = e.clientY - r.top;
+          if (!targetInfl) { mx = tx; my = ty; }          // start under the cursor instead of sliding in from the last spot
+          targetInfl = 1;
+        };
+        hero.addEventListener('pointermove', follow, { passive: true });
+        hero.addEventListener('pointerdown', follow, { passive: true });
+        hero.addEventListener('pointerleave', function () { targetInfl = 0; });
+        hero.addEventListener('pointercancel', function () { targetInfl = 0; });
+        hero.addEventListener('pointerup', function (e) { if (e.pointerType !== 'mouse') targetInfl = 0; });
       }
 
       window.addEventListener('resize', setup, { passive: true });
-      if (!reduced) {
-        hero.addEventListener('pointermove', function (e) {
-          var rect = hero.getBoundingClientRect();
-          mouse.x = e.clientX - rect.left;
-          mouse.y = e.clientY - rect.top;
-          mouse.active = true;
-        }, { passive: true });
-        hero.addEventListener('pointerleave', function () {
-          mouse.active = false;
-        });
+      if ('IntersectionObserver' in window) {                           // stop drawing when the hero is scrolled away
+        new IntersectionObserver(function (entries) {
+          visible = entries[0].isIntersecting;
+          if (visible && !reduced && !raf) raf = requestAnimationFrame(draw);
+        }).observe(hero);
       }
-
-      setup();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(start); else start();
     })();
   </script>
   <script>

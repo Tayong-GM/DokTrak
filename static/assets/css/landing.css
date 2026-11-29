@@ -184,8 +184,8 @@ body.lp-body {
   position: relative;
   overflow: hidden;
   padding: 84px 0 92px;
-  background: linear-gradient(135deg, #0D2920 0%, #1B4F3E 55%, #11362A 100%);
-  color: #F6F8F5;
+background: radial-gradient(circle at 22% 20%, #113529 0%, #071712 65%, #050f0c 100%); 
+ color: #F6F8F5;
 }
 
 .lp-hero-canvas {
