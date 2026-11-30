@@ -1,99 +1,130 @@
 {% extends 'layouts/base.html' %}
 {% load static %}
 
-{% block title %}Recent Files{% endblock title %}
+{% block title %}Recent files{% endblock title %}
 
 {% block extra_css %}
 <link href="{% static 'assets/css/create_file.css' %}" rel="stylesheet" />
 <style>
-  /* ---- toolbar ---- */
-  .rf-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
-  .rf-toolbar .rf-search { flex: 1 1 240px; position: relative; }
-  .rf-toolbar .rf-search i { position: absolute; left: .85rem; top: 50%; transform: translateY(-50%); color: var(--dk-muted); font-size: .8rem; }
-  .rf-toolbar .rf-search input { padding-left: 2.2rem; }
-  .rf-toolbar select { width: auto; min-width: 130px; }
-  .rf-view { display: inline-flex; border: 1px solid var(--dk-border); border-radius: .55rem; overflow: hidden; background: #fff; }
-  .rf-view button { border: 0; background: transparent; padding: .5rem .75rem; color: var(--dk-muted); }
-  .rf-view button.on { color: #fff; background-image: var(--dk-gradient); }
+  a.dk-btn { display: inline-flex; text-decoration: none; }
+  .dk-btn-danger { background: var(--dt-danger); border-color: var(--dt-danger); color: #fff; }
+  .dk-btn-danger:hover { background: #991B1B; border-color: #991B1B; color: #fff; }
 
-  /* ---- stats ---- */
-  .rf-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .75rem; }
-  .rf-stat { display: block; padding: .85rem 1rem; text-decoration: none; background: #fff; border-radius: .85rem;
-             box-shadow: 0 20px 27px 0 rgba(0,0,0,.05); border: 2px solid transparent; transition: transform .12s, border-color .12s; }
-  .rf-stat:hover { transform: translateY(-2px); }
-  .rf-stat.on { border-color: var(--dk-primary-light); background: var(--dk-tint-soft); }
-  .rf-stat-icon { display: block; height: 1.25rem; margin-bottom: .35rem; color: var(--dk-primary-dark); }
-  .rf-stat-icon svg { width: 1.15rem; height: 1.15rem; vertical-align: middle; }
-  .rf-stat.danger .rf-stat-icon { color: var(--dk-danger); }
-  .rf-stat b { display: block; font-size: 1.35rem; color: var(--dk-text); line-height: 1.1; }
-  .rf-stat span { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--dk-muted); }
-  .rf-stat.danger b { color: var(--dk-danger); }
+  /* Toolbar */
+  .rf-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .rf-toolbar .rf-search { flex: 1 1 220px; position: relative; }
+  .rf-toolbar .rf-search i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--dt-muted); font-size: 13px; pointer-events: none; }
+  .rf-toolbar .rf-search input { padding-left: 34px; }
+  .rf-toolbar select { width: auto; min-width: 136px; }
+  .rf-view { display: inline-flex; border: 1px solid var(--dt-line); border-radius: var(--dt-radius-sm); overflow: hidden; background: var(--dt-surface); }
+  .rf-view button { border: 0; background: transparent; padding: 6px 10px; color: var(--dt-muted); cursor: pointer; }
+  .rf-view button.on { color: var(--dt-accent); background: var(--dt-accent-tint); }
 
-  /* ---- file cards ---- */
-  .rf-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; }
-  .rf-files.list { grid-template-columns: 1fr; }
-  .rf-card { display: flex; flex-direction: column; gap: .6rem; padding: 1.1rem 1.2rem; background: #fff; border-radius: 1rem;
-             box-shadow: 0 20px 27px 0 rgba(0,0,0,.05); border-left: 4px solid var(--dk-primary-light); }
-  .rf-card.overdue { border-left-color: var(--dk-danger); }
-  .rf-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-  .rf-ref { display: inline-flex; align-items: center; gap: .4rem; font-size: .72rem; font-weight: 700; letter-spacing: .03em; color: var(--dk-primary-dark); background: var(--dk-tint); padding: .2rem .55rem; border-radius: .4rem; border: 0; }
-  .rf-ref i { font-size: .7rem; opacity: .7; }
-  .rf-title { margin: 0; font-size: 1rem; font-weight: 700; color: var(--dk-text); word-break: break-word; }
-  .rf-desc { margin: 0; font-size: .8rem; color: var(--dk-muted); }
-  .rf-meta { display: flex; flex-wrap: wrap; gap: .35rem .9rem; font-size: .74rem; color: var(--dk-muted); }
-  .rf-meta i { color: var(--dk-primary); margin-right: .25rem; }
-  .rf-meta .late { color: var(--dk-danger); font-weight: 700; }
-  .rf-badges { display: flex; flex-wrap: wrap; gap: .35rem; }
-  .rf-badge { font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; padding: .2rem .55rem; border-radius: .4rem; background: #eef2f6; color: var(--dk-muted); }
-  .rf-badge.type { background: var(--dk-tint-soft); color: var(--dk-primary-dark); }
-  .rf-badge.p-high { background: #ffedd5; color: #c2410c; }
-  .rf-badge.p-urgent { background: #fee2e2; color: #b91c1c; }
-  .rf-badge.p-low { background: #f1f5f9; color: #64748b; }
-  .rf-badge.lock { background: #ede9fe; color: #6d28d9; }
-  .rf-foot { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: auto; padding-top: .7rem; border-top: 1px solid #edf0f3; }
-  .rf-status { display: inline-flex; align-items: center; font-size: .74rem; font-weight: 600; padding: .3rem .65rem; border-radius: .5rem; border: 1px solid var(--dk-border); min-width: 0; }
-  .rf-status.s-pending { color: #475569; background-color: #f8fafc; }
-  .rf-status.s-completed { color: var(--dk-primary-dark); background-color: var(--dk-tint); border-color: var(--dk-primary-light); }
-  .rf-status.s-in_progress { color: #1d4ed8; background-color: #dbeafe; border-color: #93c5fd; }
-  .rf-status.s-returned { color: #b45309; background-color: #fef3c7; border-color: #fcd34d; }
-  .rf-actions { display: flex; gap: .35rem; }
-  .rf-icon { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: .5rem; border: 1px solid var(--dk-border);
-             background: #fff; color: var(--dk-muted); text-decoration: none; font-size: .78rem; transition: all .12s; }
-  .rf-icon svg { width: 1rem; height: 1rem; flex: 0 0 auto; }
-  .rf-icon:hover { color: var(--dk-primary-dark); border-color: var(--dk-primary-light); background: var(--dk-tint-soft); }
-  .rf-icon.del:hover { color: var(--dk-danger); border-color: #fca5a5; background: #fef2f2; }
+  /* Summary chips */
+  .rf-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
+  .rf-stat {
+    display: block; padding: 12px 14px; text-decoration: none;
+    background: var(--dt-surface); border: 1px solid var(--dt-line); border-radius: var(--dt-radius-sm);
+  }
+  .rf-stat:hover { background: var(--dt-bg); }
+  .rf-stat.on { border-color: var(--dt-accent); background: var(--dt-accent-tint); }
+  .rf-stat-icon { display: block; height: 18px; margin-bottom: 6px; color: var(--dt-muted); }
+  .rf-stat-icon svg { width: 16px; height: 16px; vertical-align: middle; }
+  .rf-stat.on .rf-stat-icon { color: var(--dt-accent); }
+  .rf-stat.danger .rf-stat-icon { color: var(--dt-danger); }
+  .rf-stat b { display: block; font-size: var(--dt-text-lg); font-weight: 600; color: var(--dt-ink); line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .rf-stat span { display: block; margin-top: 2px; font-size: var(--dt-text-xs); font-weight: 500; color: var(--dt-muted); }
+  .rf-stat.on b { color: var(--dt-accent); }
+  .rf-stat.danger b { color: var(--dt-danger); }
 
-  /* list view: horizontal rows */
-  .rf-files.list .rf-card { flex-direction: row; align-items: center; flex-wrap: wrap; gap: .5rem 1.2rem; }
+  /* File cards */
+  .rf-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+  .rf-files.list { grid-template-columns: 1fr; gap: 10px; }
+  .rf-card {
+    display: flex; flex-direction: column; gap: 10px; padding: 16px;
+    background: var(--dt-surface); border: 1px solid var(--dt-line);
+    border-left: 3px solid var(--dt-line); border-radius: var(--dt-radius-sm);
+  }
+  .rf-card.overdue { border-left-color: var(--dt-danger); }
+  .rf-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .rf-ref {
+    display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent;
+    font-size: var(--dt-text-xs); font-weight: 600; color: var(--dt-muted);
+    font-variant-numeric: tabular-nums; cursor: pointer;
+  }
+  .rf-ref:hover { color: var(--dt-accent); }
+  .rf-ref i { font-size: 12px; opacity: .75; }
+  .rf-title { margin: 0; font-size: var(--dt-text-md); font-weight: 600; color: var(--dt-ink); word-break: break-word; }
+  .rf-desc { margin: 0; font-size: var(--dt-text-sm); color: var(--dt-muted); }
+  .rf-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--dt-text-xs); color: var(--dt-muted); font-variant-numeric: tabular-nums; }
+  .rf-meta i { color: var(--dt-muted); margin-right: 4px; }
+  .rf-meta .late { color: var(--dt-danger); font-weight: 600; }
+  .rf-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rf-badge {
+    font-size: var(--dt-text-xs); font-weight: 500; padding: 2px 8px;
+    border-radius: var(--dt-radius-sm); background: var(--dt-bg);
+    border: 1px solid var(--dt-line); color: var(--dt-muted);
+  }
+  .rf-badge.p-high, .rf-badge.p-urgent { background: var(--dt-danger-tint); border-color: var(--dt-danger-line); color: var(--dt-danger); }
+  .rf-badge.lock { background: var(--dt-bg); color: var(--dt-ink); }
+
+  .rf-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--dt-line); }
+
+  /* Status indicator: dot + word */
+  .rf-status {
+    display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent;
+    font-size: var(--dt-text-xs); font-weight: 500; color: var(--dt-ink);
+  }
+  .rf-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--dt-status-pending); flex-shrink: 0; }
+  .rf-status.s-pending::before { background: var(--dt-status-pending); }
+  .rf-status.s-in_progress::before { background: var(--dt-status-progress); }
+  .rf-status.s-returned::before { background: var(--dt-status-returned); }
+  .rf-status.s-completed::before { background: var(--dt-status-documented); }
+
+  .rf-actions { display: flex; gap: 6px; }
+  .rf-icon {
+    display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px;
+    border-radius: var(--dt-radius-sm); border: 1px solid var(--dt-line);
+    background: var(--dt-surface); color: var(--dt-muted); text-decoration: none; cursor: pointer;
+  }
+  .rf-icon svg { width: 15px; height: 15px; flex: 0 0 auto; }
+  .rf-icon:hover { color: var(--dt-accent); border-color: var(--dt-accent); background: var(--dt-accent-tint); }
+  .rf-icon.del:hover { color: var(--dt-danger); border-color: var(--dt-danger-line); background: var(--dt-danger-tint); }
+
+  /* List view */
+  .rf-files.list .rf-card { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px 20px; }
   .rf-files.list .rf-main { flex: 1 1 320px; min-width: 0; }
-  .rf-files.list .rf-foot { margin-top: 0; padding-top: 0; border-top: 0; flex: 0 0 auto; gap: 1rem; }
+  .rf-files.list .rf-foot { margin-top: 0; padding-top: 0; border-top: 0; flex: 0 0 auto; gap: 16px; }
   .rf-files.list .rf-desc { display: none; }
 
-  /* ---- empty state / pager ---- */
-  .rf-empty { text-align: center; padding: 3rem 1rem; background: #fff; border-radius: 1rem; box-shadow: 0 20px 27px 0 rgba(0,0,0,.05); }
-  .rf-empty .big { width: 4rem; height: 4rem; margin: 0 auto 1rem; border-radius: 1rem; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; color: #fff; background-image: var(--dk-gradient); }
-  .rf-pager { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; margin: 1.5rem 0 .5rem; }
-  .rf-pager a, .rf-pager span { min-width: 2.2rem; padding: .45rem .7rem; text-align: center; font-size: .78rem; font-weight: 600; border-radius: .5rem;
-                               border: 1px solid var(--dk-border); background: #fff; color: var(--dk-muted); text-decoration: none; }
-  .rf-pager a:hover { color: var(--dk-primary-dark); border-color: var(--dk-primary-light); }
-  .rf-pager .cur { color: #fff; border-color: transparent; background-image: var(--dk-gradient); }
-  .rf-pager .gap { border: 0; background: transparent; }
-  .dk-btn-sm { padding: .55rem 1.1rem; }
-  .dk-btn-danger { background-image: linear-gradient(310deg, #b91c1c, #ef4444); box-shadow: 0 4px 12px rgba(220,38,38,.3); }
-  a.dk-btn { display: inline-block; text-decoration: none; }
+  /* Empty state & pager */
+  .rf-empty { text-align: center; padding: 48px 16px; background: var(--dt-surface); border: 1px solid var(--dt-line); border-radius: var(--dt-radius-sm); }
+  .rf-empty .big {
+    width: 48px; height: 48px; margin: 0 auto 12px; border-radius: var(--dt-radius-sm);
+    display: flex; align-items: center; justify-content: center; font-size: 20px;
+    color: var(--dt-accent); background: var(--dt-accent-tint);
+  }
+  .rf-pager { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 24px 0 8px; }
+  .rf-pager a, .rf-pager span {
+    min-width: 34px; padding: 6px 10px; text-align: center; font-size: var(--dt-text-xs); font-weight: 500;
+    font-variant-numeric: tabular-nums; border-radius: var(--dt-radius-sm);
+    border: 1px solid var(--dt-line); background: var(--dt-surface); color: var(--dt-ink); text-decoration: none;
+  }
+  .rf-pager a:hover { background: var(--dt-bg); }
+  .rf-pager .cur { color: #fff; border-color: var(--dt-accent); background: var(--dt-accent); }
+  .rf-pager .gap { border: 0; background: transparent; color: var(--dt-muted); }
 </style>
 {% endblock extra_css %}
 
 {% block content %}
-<div class="container-fluid py-4 dk">
+<div class="container-fluid px-0 dk">
 
-  <!-- ===== Top navigation ===== -->
-  <div class="dk-hero mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+  <div class="dk-hero mb-4 d-flex flex-wrap align-items-end justify-content-between gap-3">
     <div>
-      <div class="d-flex align-items-center gap-2 mb-1"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h8"/></svg><h5 class="text-white mb-0">Recent Files</h5></div>
-      <p class="text-white opacity-8 text-sm mb-0">Everything you have created, newest first.</p>
+      <h5 class="mb-1">Recent files</h5>
+      <p class="mb-0">Everything you have created, newest first.</p>
     </div>
-    <a href="{% url 'create_file' %}" class="dk-btn dk-btn-ghost" style="position:relative;z-index:1;"><i class="fas fa-plus me-1"></i> Add File</a>
+    <a href="{% url 'create_file' %}" class="dk-btn dk-btn-sm"><i class="fas fa-plus"></i> Add file</a>
   </div>
 
   {% for message in messages %}
@@ -102,25 +133,23 @@
     </div>
   {% endfor %}
 
-  <!-- ===== Summary cards (click to filter) ===== -->
   <div class="rf-stats mb-4">
-    <a class="rf-stat {% if not filters.status %}on{% endif %}" href="{% url 'recent_files' %}"><i class="rf-stat-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></i><b>{{ stats.total }}</b><span>All files</span></a>
+    <a class="rf-stat {% if not filters.status %}on{% endif %}" href="{% url 'recent_files' %}"><i class="rf-stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></i><b>{{ stats.total }}</b><span>All files</span></a>
     {% for value, label in status_options %}
       {% if value != 'in_progress' %}
       <a class="rf-stat {% if filters.status == value %}on{% endif %}" href="?status={{ value }}">
         <i class="rf-stat-icon">
-          {% if value == 'pending' %}<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-          {% elif value == 'completed' %}<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>
-          {% else %}<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 14-4-4 4-4"/><path d="M5 10h9a5 5 0 0 1 0 10h-2"/></svg>{% endif %}
+          {% if value == 'pending' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          {% elif value == 'completed' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>
+          {% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 14-4-4 4-4"/><path d="M5 10h9a5 5 0 0 1 0 10h-2"/></svg>{% endif %}
         </i>
         <b>{% if value == 'pending' %}{{ stats.pending }}{% elif value == 'completed' %}{{ stats.completed }}{% else %}{{ stats.returned }}{% endif %}</b><span>{{ label }}</span>
       </a>
       {% endif %}
     {% endfor %}
-    <a class="rf-stat danger {% if filters.status == 'overdue' %}on{% endif %}" href="?status=overdue"><i class="rf-stat-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10.3 3.9-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3.1l-8-14a2 2 0 0 0-3.4 0z"/><path d="M12 9v4m0 4h.01"/></svg></i><b>{{ stats.overdue }}</b><span>Overdue</span></a>
+    <a class="rf-stat danger {% if filters.status == 'overdue' %}on{% endif %}" href="?status=overdue"><i class="rf-stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10.3 3.9-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3.1l-8-14a2 2 0 0 0-3.4 0z"/><path d="M12 9v4m0 4h.01"/></svg></i><b>{{ stats.overdue }}</b><span>Overdue</span></a>
   </div>
 
-  <!-- ===== Search / filter / sort ===== -->
   <form method="get" class="card dk-card mb-4" id="filterForm">
     <div class="card-body py-3">
       <div class="rf-toolbar">
@@ -153,9 +182,8 @@
     </div>
   </form>
 
-  <p class="text-xs text-secondary mb-3">{{ result_count }} file{{ result_count|pluralize }}{% if has_filters %} found{% endif %}</p>
+  <p class="mb-3" style="font-size:var(--dt-text-xs);color:var(--dt-muted);font-variant-numeric:tabular-nums;">{{ result_count }} file{{ result_count|pluralize }}{% if has_filters %} found{% endif %}</p>
 
-  <!-- ===== Files ===== -->
   {% if page_obj %}
   <div class="rf-files" id="rfFiles">
     {% for f in page_obj %}
@@ -181,14 +209,20 @@
       <div class="rf-foot">
         <span class="rf-status s-{{ f.status }}" aria-label="Status: {{ f.status_label }}">{{ f.status_label }}</span>
         <div class="rf-actions">
-          {% if f.attachment %}<a class="rf-icon" href="{{ f.attachment.url }}" target="_blank" rel="noopener" title="Open attachment" aria-label="Open attachment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.2-9.19a4 4 0 0 1 5.65 5.66l-9.2 9.19a2 2 0 0 1-2.82-2.83l8.49-8.48"/></svg></a>{% endif %}
-          <a class="rf-icon" href="{% url 'edit_file' f.pk %}" title="Edit" aria-label="Edit {{ f.reference_no }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></a>
+          {% if f.attachment %}<a class="rf-icon" href="{{ f.attachment.url }}" target="_blank" rel="noopener" title="Open attachment" aria-label="Open attachment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.2-9.19a4 4 0 0 1 5.65 5.66l-9.2 9.19a2 2 0 0 1-2.82-2.83l8.49-8.48"/></svg></a>{% endif %}
+          {% if f.can_edit %}
+          <a class="rf-icon" href="{% url 'edit_file' f.pk %}" title="Edit" aria-label="Edit {{ f.reference_no }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></a>
+          {% endif %}
+          {% if f.can_archive %}
           <form method="post" action="{% url 'archive_file' f.pk %}" class="d-inline">
             {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
-            <button type="submit" class="rf-icon" title="Archive" aria-label="Archive {{ f.reference_no }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8M10 12h4"/></svg></button>
+            <button type="submit" class="rf-icon" title="Archive" aria-label="Archive {{ f.reference_no }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8M10 12h4"/></svg></button>
           </form>
+          {% endif %}
+          {% if f.can_delete %}
           <button type="button" class="rf-icon del" title="Delete" data-bs-toggle="modal" data-bs-target="#deleteModal"
-                  data-action="{% url 'delete_file' f.pk %}" data-name="{{ f.reference_no }} - {{ f.title }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg></button>
+                  data-action="{% url 'delete_file' f.pk %}" data-name="{{ f.reference_no }} - {{ f.title }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg></button>
+          {% endif %}
         </div>
       </div>
     </div>
@@ -212,28 +246,27 @@
     <div class="big"><i class="fas fa-folder-open"></i></div>
     {% if has_filters %}
       <h6>No files match your search</h6>
-      <p class="text-sm text-secondary">Try different keywords or clear the filters.</p>
+      <p style="font-size:var(--dt-text-sm);color:var(--dt-muted);">Try different keywords or clear the filters.</p>
       <a href="{% url 'recent_files' %}" class="dk-btn dk-btn-ghost dk-btn-sm">Clear filters</a>
     {% else %}
       <h6>No files yet</h6>
-      <p class="text-sm text-secondary">Files you create will show up here.</p>
-      <a href="{% url 'create_file' %}" class="dk-btn dk-btn-sm"><i class="fas fa-plus me-1"></i> Add your first file</a>
+      <p style="font-size:var(--dt-text-sm);color:var(--dt-muted);">Files you create will show up here.</p>
+      <a href="{% url 'create_file' %}" class="dk-btn dk-btn-sm"><i class="fas fa-plus"></i> Add your first file</a>
     {% endif %}
   </div>
   {% endif %}
 </div>
 
-<!-- ===== Delete confirmation ===== -->
 <div class="modal fade dk" id="deleteModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
-    <form method="post" class="modal-content" id="deleteForm" style="border-radius:1rem;">
+    <form method="post" class="modal-content" id="deleteForm">
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ request.get_full_path }}">
       <div class="modal-body text-center p-4">
-        <div class="dk-icon mx-auto mb-3" style="background-image:linear-gradient(310deg,#b91c1c,#ef4444);width:3.2rem;height:3.2rem;"><i class="fas fa-trash"></i></div>
+        <div class="dk-icon mx-auto mb-3" style="background:var(--dt-danger-tint);color:var(--dt-danger);width:44px;height:44px;"><i class="fas fa-trash"></i></div>
         <h6 class="mb-1">Delete this file?</h6>
-        <p class="text-sm text-secondary mb-0" id="deleteName"></p>
-        <p class="text-xs text-secondary mt-2 mb-0">This also removes its attachment and cannot be undone.</p>
+        <p class="mb-0" style="font-size:var(--dt-text-sm);color:var(--dt-muted);" id="deleteName"></p>
+        <p class="mt-2 mb-0" style="font-size:var(--dt-text-xs);color:var(--dt-muted);">This also removes its attachment and cannot be undone.</p>
       </div>
       <div class="d-flex justify-content-center gap-2 pb-4">
         <button type="button" class="dk-btn dk-btn-ghost dk-btn-sm" data-bs-dismiss="modal">Cancel</button>
@@ -246,12 +279,10 @@
 
 {% block extra_js %}
 <script>
-  // auto-apply filters when a dropdown changes
   document.querySelectorAll('#filterForm [data-auto]').forEach(function (s) {
     s.addEventListener('change', function () { s.form.submit(); });
   });
 
-  // grid / list view (remembered)
   var files = document.getElementById('rfFiles');
   var viewBtns = document.querySelectorAll('.rf-view button');
   function setView(v) {
@@ -263,7 +294,6 @@
   var saved = 'grid'; try { saved = localStorage.getItem('rfView') || 'grid'; } catch (e) {}
   setView(saved);
 
-  // delete modal: point the form at the right file
   var delModal = document.getElementById('deleteModal');
   delModal.addEventListener('show.bs.modal', function (e) {
     var b = e.relatedTarget;
@@ -271,7 +301,6 @@
     document.getElementById('deleteName').textContent = b.getAttribute('data-name');
   });
 
-  // copy reference number
   document.querySelectorAll('[data-copy]').forEach(function (b) {
     b.addEventListener('click', function () {
       var text = b.getAttribute('data-copy');

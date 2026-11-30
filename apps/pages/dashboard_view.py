@@ -1,6 +1,6 @@
 from datetime import timedelta
 
-from django.contrib.auth.decorators import login_required
+
 from django.db.models import Count, Q
 from django.shortcuts import render
 from django.utils import timezone
@@ -25,8 +25,11 @@ def _due_note(d, today):
     return f"Due in {n} day{'s' if n != 1 else ''}", "soon"
 
 
-@login_required
+
 def dashboard(request):
+    if not request.user.is_authenticated:
+        return render(request, "pages/landing.html")
+    
     today = timezone.localdate()
     docs = Document.objects.filter(is_archived=False)     # active files only
 

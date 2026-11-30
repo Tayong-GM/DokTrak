@@ -1,3 +1,24 @@
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root) {
+  animation: lpPageOut 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+::view-transition-new(root) {
+  animation: lpPageIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes lpPageOut {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-6px); }
+}
+
+@keyframes lpPageIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
 :root {
   color-scheme: light;
   --auth-forest: #173b38;
@@ -207,4 +228,229 @@ body.auth-page {
 @media (max-width: 390px) {
   .auth-panel { padding: 25px 21px; }
   .mobile-brand { margin-bottom: 44px; }
+}
+
+/* Native select fallback + custom searchable dropdown */
+.field-group select {
+  display: block;
+  width: 100%;
+  min-height: 45px;
+  padding: 0 36px 0 12px;
+  border: 1px solid #dce4e1;
+  border-radius: 7px;
+  outline: none;
+  background: #fff;
+  color: var(--auth-ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.dt-combo {
+  position: relative;
+  width: 100%;
+}
+
+.dt-combo-native {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  width: 1px;
+  height: 1px;
+}
+
+.dt-combo-btn {
+  width: 100%;
+  min-height: 45px;
+  padding: 0 36px 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+  color: var(--auth-ink);
+  background: var(--auth-paper);
+  border: 1px solid #dce4e1;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: border-color .15s ease, box-shadow .15s ease;
+  position: relative;
+}
+
+.dt-combo-btn.is-placeholder {
+  color: #a0aba8;
+}
+
+.dt-combo-btn:hover {
+  border-color: #bdcbc6;
+}
+
+.dt-combo-btn:focus,
+.dt-combo.is-open .dt-combo-btn {
+  outline: none;
+  border-color: #4b9d90;
+  box-shadow: 0 0 0 3px rgba(23, 125, 115, .1);
+}
+
+.dt-combo-chevron {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--auth-muted);
+  pointer-events: none;
+  transition: transform .18s ease, color .15s ease;
+}
+
+.dt-combo.is-open .dt-combo-chevron {
+  transform: translateY(-50%) rotate(180deg);
+  color: var(--auth-teal);
+}
+
+.dt-combo-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  background: var(--auth-paper);
+  border: 1px solid var(--auth-line);
+  border-radius: 9px;
+  box-shadow: 0 14px 32px rgba(16, 45, 43, .12);
+  overflow: hidden;
+  display: none;
+}
+
+.dt-combo.is-open .dt-combo-menu {
+  display: block;
+}
+
+.dt-combo-search-wrap {
+  padding: 8px;
+  border-bottom: 1px solid var(--auth-line);
+  background: #f7faf8;
+}
+
+.field-group .dt-combo-search {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+
+.dt-combo-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.dt-combo-opt {
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--auth-ink);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dt-combo-opt:hover {
+  background: #f4f6f3;
+}
+
+.dt-combo-opt.is-selected {
+  background: var(--auth-teal-soft);
+  color: var(--auth-forest);
+  font-weight: 600;
+}
+
+.dt-combo-opt.is-selected::after {
+  content: "✓";
+  font-size: 12px;
+  color: var(--auth-teal);
+}
+
+.dt-combo-empty {
+  padding: 12px 10px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--auth-muted);
+}
+
+/* Reactive DOKTRAK text backdrop */
+
+
+body.auth-page {
+  background: transparent;
+}
+
+.auth-shell {
+  position: relative;
+  z-index: 1;
+}
+
+.auth-bg-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+@media (max-width: 650px) {
+  .auth-bg-canvas {
+    display: none;
+  }
+}
+/* Fit auth card cleanly inside the viewport on desktop */
+@media (min-width: 651px) {
+  body.auth-page {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+  }
+
+  .auth-shell {
+    width: min(1140px, 100%);
+    min-height: 0;
+    height: min(680px, calc(100vh - 40px));
+    margin: 0;
+  }
+
+  .auth-story {
+    min-height: 0;
+    padding: 32px 40px 24px;
+  }
+
+  .story-copy {
+    padding: 24px 0;
+  }
+
+  .workspace-card {
+    margin-top: 24px;
+  }
+
+  .auth-panel {
+    padding: 32px clamp(28px, 5vw, 64px);
+    overflow-y: auto;
+    align-content: safe center;
+  }
+
+  .auth-subtitle {
+    margin: 6px 0 20px;
+  }
+
+  .auth-form {
+    gap: 13px;
+  }
+
+  .auth-foot {
+    margin-top: 20px;
+  }
 }

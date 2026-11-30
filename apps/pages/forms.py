@@ -1,7 +1,16 @@
+import json
+
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
+from .departments import COMPANY_DEPARTMENTS, DEPARTMENTS
 from .models import DepartmentProfile
+
+COMPANY_CHOICES = [("", "Select a company")] + [
+    (company, company) for company in COMPANY_DEPARTMENTS
+]
+
+DEPARTMENT_CHOICES = [("", "Select a department")] + [(d, d) for d in DEPARTMENTS]
 
 
 def split_full_name(value):
@@ -46,12 +55,20 @@ class DokTrakRegistrationForm(FullNameDepartmentSaveMixin, UserCreationForm):
             "autocomplete": "email",
         }),
     )
-    department = forms.CharField(
-        label="Department",
-        max_length=120,
-        widget=forms.TextInput(attrs={
+    company = forms.ChoiceField(
+        label="Which company do you belong to?",
+        choices=COMPANY_CHOICES,
+        widget=forms.Select(attrs={
             "class": "form-control",
-            "placeholder": "Your department",
+            "autocomplete": "organization",
+            "data-company-departments": json.dumps(COMPANY_DEPARTMENTS),
+        }),
+    )
+    department = forms.ChoiceField(
+        label="Department",
+        choices=DEPARTMENT_CHOICES,
+        widget=forms.Select(attrs={
+            "class": "form-control",
             "autocomplete": "organization-title",
         }),
     )
@@ -69,7 +86,29 @@ class DokTrakRegistrationForm(FullNameDepartmentSaveMixin, UserCreationForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.order_fields(("username", "full_name", "email", "department", "password1", "password2"))
+        self.order_fields((
+            "username",
+            "full_name",
+            "email",
+            "company",
+            "department",
+            "password1",
+            "password2",
+        ))
+
+    def clean(self):
+        cleaned_data = super().clean()
+        company = cleaned_data.get("company")
+        department = cleaned_data.get("department")
+
+        if company and department:
+            allowed = COMPANY_DEPARTMENTS.get(company, [])
+            if department not in allowed:
+                self.add_error(
+                    "department",
+                    "Please select a valid department for the selected company.",
+                )
+        return cleaned_data
 
 
 class UserProfileForm(FullNameDepartmentSaveMixin, forms.ModelForm):
@@ -89,10 +128,10 @@ class UserProfileForm(FullNameDepartmentSaveMixin, forms.ModelForm):
             "autocomplete": "email",
         }),
     )
-    department = forms.CharField(
+    department = forms.ChoiceField(
         label="Department",
-        max_length=120,
-        widget=forms.TextInput(attrs={
+        choices=DEPARTMENT_CHOICES,
+        widget=forms.Select(attrs={
             "class": "form-control dk-profile-input",
             "autocomplete": "organization-title",
         }),

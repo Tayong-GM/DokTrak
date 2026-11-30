@@ -1,0 +1,685 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0F2E25" />
+  <title>DokTrak</title>
+  <link rel="icon" type="image/png" href="{% static 'assets/img/favicon.png' %}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{% static 'assets/css/landing.css' %}?v=5" />
+  <link rel="stylesheet" href="{% static 'assets/css/travel.css' %}?v=1" />
+</head>
+<body class="lp-body">
+
+  <header class="lp-nav">
+    <div class="lp-container lp-nav-inner">
+      <a href="#top" class="lp-brand">
+        <span class="lp-brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>
+        </span>
+        <span>DokTrak</span>
+      </a>
+
+      <div class="lp-nav-actions">
+        {% if request.user.is_authenticated %}
+          <a href="{% url 'index' %}" class="lp-btn lp-btn-light">Open dashboard →</a>
+        {% else %}
+          <!-- Hick's Law: quiet text link for secondary action, one clear button -->
+          <a href="{% url 'select_company' %}" class="lp-link-quiet">Sign in</a>
+          <a href="#partnerDemoForm" class="lp-btn lp-btn-light">Get started</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="lp-hero">
+      <canvas class="lp-hero-canvas" id="lpHeroCanvas" aria-hidden="true"></canvas>
+
+      <div class="lp-container lp-hero-grid">
+        <!-- Visual Hierarchy: headline & single standout CTA lead the eye -->
+        <div class="lp-hero-copy">
+          <span class="lp-eyebrow">
+            <span class="lp-eyebrow-dot" aria-hidden="true"></span>
+            Partner with us!
+          </span>
+          <h1>Know where every document stands.</h1>
+          <p class="lp-hero-lead">
+            DokTrak replaces paper logbooks and scattered status updates with one quiet, dependable workspace for logging, routing, and archiving office records.
+          </p>
+
+          <div class="lp-hero-cta">
+            {% if request.user.is_authenticated %}
+              <!-- Von Restorff: sole high-contrast accent button -->
+              <a href="{% url 'index' %}" class="lp-btn lp-btn-accent lp-btn-lg">Go to dashboard →</a>
+              <a href="{% url 'inbox' %}" class="lp-link-quiet lp-link-lg">View inbox</a>
+            {% else %}
+              <a href="{% url 'register' %}" class="lp-btn lp-btn-accent lp-btn-lg">Create an account →</a>
+              <a href="{% url 'login' %}" class="lp-link-quiet lp-link-lg">Sign in</a>
+            {% endif %}
+          </div>
+
+          <div class="lp-hero-meta">
+            <span>Department routing</span>
+            <span>Scan &amp; log intake</span>
+            <span>Timestamped handoffs</span>
+          </div>
+        </div>
+
+        <!-- Visual Hierarchy + Zeigarnik: dark-glass preview with an unfinished handoff -->
+        <div class="lp-preview lp-preview-glass" aria-label="DokTrak workspace preview">
+          <div class="lp-preview-bar">
+            <span class="lp-preview-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span>Live Document Queue</span>
+          </div>
+          <div class="lp-preview-body">
+            <div class="lp-doc-item is-active-handoff" id="demoHandoffCard">
+              <div class="lp-doc-top">
+                <span class="lp-doc-ref">DT-2026-0418</span>
+                <span class="lp-status s-progress" id="demoHandoffStatus">In progress</span>
+              </div>
+              <div class="lp-doc-title">Q4 Budget Realignment Memo</div>
+              <div class="lp-doc-meta">
+                <span>Accounting → Budget Office</span>
+                <button type="button" class="lp-receive-btn" id="demoReceiveBtn">Receive ✓</button>
+              </div>
+              <div class="lp-doc-progress" aria-label="Document handoff progress">
+                <span class="lp-doc-progress-fill" id="demoHandoffBar" style="width: 68%;"></span>
+              </div>
+            </div>
+
+            <div class="lp-doc-item is-pending">
+              <div class="lp-doc-top">
+                <span class="lp-doc-ref">DT-2026-0419</span>
+                <span class="lp-status s-pending">Pending</span>
+              </div>
+              <div class="lp-doc-title">Procurement Request, IT Equipment</div>
+              <div class="lp-doc-meta">
+                <span>Admin → General Services</span>
+                <span>Due Nov 30</span>
+              </div>
+            </div>
+
+            <div class="lp-doc-item">
+              <div class="lp-doc-top">
+                <span class="lp-doc-ref">DT-2026-0412</span>
+                <span class="lp-status">Documented</span>
+              </div>
+              <div class="lp-doc-title">Municipal Resolution No. 2026-84</div>
+              <div class="lp-doc-meta">
+                <span>Records Office · Archived</span>
+                <span class="lp-tag">Approved</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="lp-partners" id="partners" aria-label="Current partnered organizations">
+      <div class="lp-container">
+        <div class="lp-partners-head">
+          <span class="lp-kicker">Current Partners</span>
+          <p>Organizations actively tracking and routing records with DokTrak.</p>
+        </div>
+
+        <div class="lp-partners-grid">
+          <div class="lp-partner-card is-active">
+            <div class="lp-partner-badge" aria-hidden="true">MC</div>
+            <div class="lp-partner-info">
+              <div class="lp-partner-top">
+                <h3>Municipality of Carmen</h3>
+                <span class="lp-partner-pill">Active Partner</span>
+              </div>
+              <p>Local Government Unit &middot; Inter-office document routing &amp; archive</p>
+            </div>
+          </div>
+
+          <div class="lp-partner-card is-open">
+            <div class="lp-partner-badge is-muted" aria-hidden="true">+</div>
+            <div class="lp-partner-info">
+              <h3>Your Organization</h3>
+              <p>Interested in onboarding your offices to DokTrak? Partner slots are open.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="lp-section" id="features">
+      <div class="lp-container">
+        <div class="lp-section-head">
+          <span class="lp-kicker">Built for daily operations</span>
+          <h2>Everything your office needs to move records cleanly.</h2>
+          <p>Fast intake, clear accountability, and a complete trail for every file.</p>
+        </div>
+
+        <div class="lp-features">
+          <article class="lp-card">
+            <div class="lp-card-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
+            </div>
+            <h3>Create &amp; scan intake</h3>
+            <p>Log new records with reference numbers, deadlines, attachments, and confidential flags or scan existing documents straight into the queue.</p>
+          </article>
+
+          <article class="lp-card">
+            <div class="lp-card-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </div>
+            <h3>Department handoffs</h3>
+            <p>Route files between offices with clear Inbox and Sent queues, receive confirmations, returns, and recall requests when plans change.</p>
+          </article>
+
+          <article class="lp-card">
+            <div class="lp-card-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+            </div>
+            <h3>Searchable archive</h3>
+            <p>Every review decision and timestamp stays attached to the record, making completed files easy to look up months later.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="lp-section lp-section-alt" id="workflow">
+      <div class="lp-container">
+        <div class="lp-section-head">
+          <span class="lp-kicker">How it works</span>
+          <h2>Three steps from intake to archive.</h2>
+        </div>
+
+        <div class="lp-steps lp-steps-connected">
+          <div class="lp-step">
+            <span class="lp-step-num">1</span>
+            <h3>Log or scan the file</h3>
+            <p>Assign a title, priority, target deadline, and attach supporting PDFs or scanned copies in seconds.</p>
+          </div>
+          <div class="lp-step">
+            <span class="lp-step-num">2</span>
+            <h3>Route to the next office</h3>
+            <p>Send directly to the right department. Recipients acknowledge receipt so nothing sits unnoticed on a desk.</p>
+          </div>
+          <div class="lp-step">
+            <span class="lp-step-num">3</span>
+            <h3>Review, complete &amp; archive</h3>
+            <p>Mark approvals, return items needing revision, or file completed documents into the permanent archive.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Peak-End Rule: dark closing stage mirroring the hero -->
+  <div class="lp-end-stage">
+    <section class="lp-section lp-partner-cta" id="partner-contact">
+      <div class="lp-container lp-partner-grid">
+        <div class="lp-partner-pitch">
+          <span class="lp-kicker">Partner with DokTrak</span>
+          <h2>Bring DokTrak to your offices.</h2>
+          <p>
+            Set up a dedicated workspace for your municipality or organization, tailored to your exact departments and document workflow.
+          </p>
+
+          <ul class="lp-partner-perks">
+            <li>
+              <span class="lp-perk-check" aria-hidden="true">✓</span>
+              <div>
+                <strong>Dedicated organization sign-in</strong>
+                <span>Your staff log into your own portal with clean branding.</span>
+              </div>
+            </li>
+            <li>
+              <span class="lp-perk-check" aria-hidden="true">✓</span>
+              <div>
+                <strong>Custom department directory</strong>
+                <span>Pre-configured offices so routing and handoffs match your real structure.</span>
+              </div>
+            </li>
+            <li>
+              <span class="lp-perk-check" aria-hidden="true">✓</span>
+              <div>
+                <strong>Fast onboarding &amp; walkthrough</strong>
+                <span>We walk your records team through setup and daily use in one session.</span>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="lp-demo-card">
+          <div class="lp-demo-head">
+            <div>
+              <h3>Request a walkthrough</h3>
+              <p class="lp-demo-sub">Leave your details and we’ll reach out to schedule a quick demo.</p>
+            </div>
+            <!-- Goal-Gradient: 3 steps that light up as the user types -->
+            <div class="lp-form-meter" id="partnerFormMeter" aria-label="Form completion">
+              <span class="lp-meter-dots" aria-hidden="true">
+                <i></i><i></i><i></i>
+              </span>
+              <span class="lp-meter-label">0 / 3</span>
+            </div>
+          </div>
+
+          <form class="lp-demo-form" id="partnerDemoForm" method="post" action="{% url 'partner_inquiry' %}">
+            {% csrf_token %}
+            <div class="lp-field">
+              <label for="partner_org">Organization / LGU Name</label>
+              <input type="text" id="partner_org" name="organization" placeholder="e.g., Municipality of Kabacan" required>
+            </div>
+
+            <div class="lp-field-row">
+              <div class="lp-field">
+                <label for="partner_name">Contact Person</label>
+                <input type="text" id="partner_name" name="contact_name" placeholder="Full name &amp; role" required>
+              </div>
+              <div class="lp-field">
+                <label for="partner_offices">Approx. Offices</label>
+                <select id="partner_offices" name="office_count">
+                  <option value="1-10">1 – 10 offices</option>
+                  <option value="11-25">11 – 25 offices</option>
+                  <option value="25+">25+ offices</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="lp-field">
+              <label for="partner_contact">Email or Phone Number</label>
+              <input type="text" id="partner_contact" name="contact_info" placeholder="you@office.gov.ph or 09XX..." required>
+            </div>
+
+            <button type="submit" class="lp-btn lp-btn-accent lp-btn-lg lp-demo-submit">
+              Request a demo <span aria-hidden="true">→</span>
+            </button>
+            <p class="lp-demo-note" id="partnerDemoStatus" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <footer class="lp-footer">
+      <div class="lp-container lp-footer-inner">
+        <span>DokTrak</span>
+        <div class="lp-footer-links">
+          <a href="{% url 'login' %}">Sign in</a>
+          <a href="{% url 'register' %}">Create account</a>
+        </div>
+      </div>
+    </footer>
+
+    <div class="lp-end-watermark" aria-hidden="true">DOKTRAK</div>
+  </div>
+
+
+ 
+ <!-- Interactive DOKTRAK Swoosh (Water-Pour Intro + Pulsing Words + Cursor Reaction) -->
+  <script>
+    (function () {
+      var canvas = document.getElementById('lpHeroCanvas');
+      if (!canvas) return;
+      var hero = canvas.parentElement;
+      var ctx = canvas.getContext('2d');
+      var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var WORD = 'DOKTRAK';
+      var ROWS = 9;
+      var STEP = 30;
+      var SAMPLES = 140;
+      var w = 0, h = 0, dpr = 1, raf = 0, lastFrame = 0, visible = true;
+      var scale = 1, alphaScale = 1;
+      var RADIUS = 190, PUSH = 40;
+      var LIT = 'rgb(240, 253, 246)';
+      var PULSE_COLOR = 'rgb(110, 231, 183)';
+      var tx = 0, ty = 0, mx = 0, my = 0;
+      var infl = 0, targetInfl = 0, lastTick = 0;
+      var introStart = 0;
+      var INTRO_DUR = 5000;
+      var family = getComputedStyle(hero).fontFamily;
+
+      var rows = [];
+      for (var i = 0; i < ROWS; i++) {
+        var edge = Math.abs(i - (ROWS - 1) / 2) / ((ROWS - 1) / 2);
+        rows.push({
+          index: i,
+          spread: (i - (ROWS - 1) / 2) * STEP,
+          size: Math.round(21 - edge * 8),
+          weight: edge < 0.45 ? 700 : 500,
+          alpha: 0.24 - edge * 0.16,
+          color: i % 3 === 0 ? '47, 166, 120' : '205, 238, 220',
+          flow: 0.014 + (i % 4) * 0.005,
+          sway: 0.00035 + (i % 5) * 0.00012,
+          phase: i * 0.42,
+          delay: i * 70,
+          glyphs: [],
+          period: 0
+        });
+      }
+
+      var px = new Float32Array(SAMPLES + 1);
+      var py = new Float32Array(SAMPLES + 1);
+      var pl = new Float32Array(SAMPLES + 1);
+
+      function buildGlyphs() {
+        rows.forEach(function (row) {
+          row.px = Math.round(row.size * scale);
+          ctx.font = row.weight + ' ' + row.px + 'px ' + family;
+          var track = row.px * 0.22, x = 0;
+          row.glyphs = [];
+          for (var k = 0; k < WORD.length; k++) {
+            var cw = ctx.measureText(WORD.charAt(k)).width;
+            row.glyphs.push({ ch: WORD.charAt(k), x: x + cw / 2 });
+            x += cw + track;
+          }
+          row.width = x - track;
+          row.period = row.width + row.px * 1.6;
+        });
+      }
+
+      function setup() {
+        var rect = hero.getBoundingClientRect();
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = rect.width;
+        h = rect.height;
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        scale = w < 760 ? 0.78 : 1;
+        alphaScale = w < 760 ? 0.5 : 1;
+        buildGlyphs();
+        if (reduced) draw(6000);
+      }
+
+      function samplePath(row, now) {
+        var t = now * row.sway + row.phase;
+        var s = row.spread;
+        var x0 = w * 0.78 + s * 1.3,                  y0 = -60;
+        var x1 = w * 0.40 + s * 0.6 + Math.sin(t) * 26, y1 = h * 0.46 + s * 0.4;
+        var x2 = w * 0.22 + s * 0.35 + Math.cos(t * 0.8) * 32, y2 = h * 0.72 + s * 0.6;
+        var x3 = w * 1.05,                            y3 = h * 0.98 + s * 1.5;
+        for (var j = 0; j <= SAMPLES; j++) {
+          var u = j / SAMPLES, v = 1 - u;
+          var a = v * v * v, b = 3 * v * v * u, c = 3 * v * u * u, d = u * u * u;
+          px[j] = a * x0 + b * x1 + c * x2 + d * x3;
+          py[j] = a * y0 + b * y1 + c * y2 + d * y3;
+          pl[j] = j ? pl[j - 1] + Math.hypot(px[j] - px[j - 1], py[j] - py[j - 1]) : 0;
+        }
+        return pl[SAMPLES];
+      }
+
+      function locate(d) {
+        var lo = 0, hi = SAMPLES - 1;
+        while (lo < hi) {
+          var mid = (lo + hi + 1) >> 1;
+          if (pl[mid] <= d) lo = mid; else hi = mid - 1;
+        }
+        return lo;
+      }
+
+      function drawRow(row, now) {
+        var rawP = reduced ? 1 : Math.max(0, Math.min(1, (now - introStart - row.delay) / INTRO_DUR));
+        if (rawP <= 0) return;
+
+        var pour = 1 - Math.pow(1 - rawP, 3);
+        var surge = Math.pow(1 - rawP, 2.4) * 380;
+
+        var total = samplePath(row, now);
+        var front = total * pour;
+        var glyphs = row.glyphs, period = row.period;
+        var traveled = (now * row.flow) - surge;
+        var startIdx = Math.floor(-traveled / period) - 1;
+
+        ctx.font = row.weight + ' ' + row.px + 'px ' + family;
+        var rowColor = 'rgb(' + row.color + ')';
+        var R = RADIUS * scale, R2 = R * R, push = PUSH * scale;
+
+        for (var wi = startIdx; ; wi++) {
+          var base = wi * period + traveled;
+          if (base > front) break;
+          if (base + row.width < 0) continue;
+
+          // Pick ~1 in 4 words to emit a pulsing green light
+          var isPulser = (((wi * 7 + row.index * 3) % 4) + 4) % 4 === 0;
+          var pulse = isPulser
+            ? Math.pow(0.5 + 0.5 * Math.sin(now * 0.0028 + wi * 1.9 + row.index * 1.1), 2)
+            : 0;
+
+          var midD = base + row.width / 2;
+          var jm = locate(Math.max(0, Math.min(total, midD)));
+          var mirrored = px[jm + 1] - px[jm] < 0;
+
+          
+
+          for (var k = 0; k < glyphs.length; k++) {
+            var d = mirrored ? base + row.width - glyphs[k].x : base + glyphs[k].x;
+            if (d < 0 || d > front) continue;
+            var j = locate(d);
+            var seg = pl[j + 1] - pl[j] || 1, f = (d - pl[j]) / seg;
+            var x = px[j] + (px[j + 1] - px[j]) * f;
+            var y = py[j] + (py[j + 1] - py[j]) * f;
+
+            var angle = Math.atan2(py[j + 1] - py[j], px[j + 1] - px[j]);
+            if (angle > Math.PI / 2) angle -= Math.PI;
+            if (angle < -Math.PI / 2) angle += Math.PI;
+            var lean = angle * 0.3, cos = Math.cos(lean), sin = Math.sin(lean);
+
+            var along = d / total;
+            var fade = Math.min(1, along * 6) * Math.min(1, (1 - along) * 3.5);
+
+            var tipFade = 1;
+            var tipGlow = 0;
+            if (rawP < 1) {
+              var distToFront = front - d;
+              tipFade = Math.min(1, distToFront / 90);
+              tipGlow = Math.max(0, 1 - distToFront / 130) * (1 - rawP);
+            }
+
+            var grow = 1, boost = tipGlow * 0.45;
+            if (infl > 0) {
+              var dx = x - mx, dy = y - my, dist2 = dx * dx + dy * dy;
+              if (dist2 < R2) {
+                var dist = Math.sqrt(dist2) || 1;
+                var near = 1 - dist / R;
+                near = near * near * infl;
+                x += dx / dist * push * near;
+                y += dy / dist * push * near;
+                grow = 1 + 0.75 * near;
+                boost = Math.max(boost, near);
+              }
+            }
+
+            if (boost > 0.08) {
+              ctx.fillStyle = LIT;
+            } else if (pulse > 0.25) {
+              ctx.fillStyle = PULSE_COLOR;
+            } else {
+              ctx.fillStyle = rowColor;
+            }
+
+            var pulseAlpha = pulse * 0.42 * fade;
+            ctx.globalAlpha = Math.min(1, (row.alpha * alphaScale * fade + pulseAlpha + boost * 0.68 * Math.min(1, fade * 2)) * tipFade);
+            ctx.setTransform(dpr * cos * grow, dpr * sin * grow, -dpr * sin * grow, dpr * cos * grow, dpr * x, dpr * y);
+            ctx.fillText(glyphs[k].ch, 0, 0);
+          }
+        }
+      }
+
+      function draw(now) {
+        raf = 0;
+        if (!introStart) introStart = now || performance.now();
+        var introActive = !reduced && (now - introStart) < (INTRO_DUR + ROWS * 70 + 100);
+
+        var dt = lastTick ? Math.min(now - lastTick, 64) : 16;
+        lastTick = now;
+        if (!reduced) {
+          mx += (tx - mx) * (1 - Math.exp(-dt / 90));
+          my += (ty - my) * (1 - Math.exp(-dt / 90));
+          infl += (targetInfl - infl) * (1 - Math.exp(-dt / 140));
+          if (infl < 0.002 && !targetInfl) infl = 0;
+        }
+
+        if (reduced || introActive || infl > 0 || now - lastFrame >= 33) {
+          lastFrame = now;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.globalAlpha = 1;
+          ctx.clearRect(0, 0, w, h);
+
+          var glowAlpha = reduced ? 0.16 : 0.16 * Math.min(1, (now - introStart) / 1100);
+          var glow = ctx.createRadialGradient(w * 0.44, h * 0.62, 10, w * 0.44, h * 0.62, w * 0.42);
+          glow.addColorStop(0, 'rgba(47, 166, 120, ' + glowAlpha.toFixed(3) + ')');
+          glow.addColorStop(1, 'rgba(7, 23, 18, 0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          for (var i = 0; i < rows.length; i++) drawRow(rows[i], now || 0);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.globalAlpha = 1;
+        }
+        if (!reduced && visible) raf = requestAnimationFrame(draw);
+      }
+
+      function start() {
+        setup();
+        if (!reduced && !raf) raf = requestAnimationFrame(draw);
+      }
+
+      if (!reduced) {
+        var follow = function (e) {
+          var r = hero.getBoundingClientRect();
+          tx = e.clientX - r.left;
+          ty = e.clientY - r.top;
+          if (!targetInfl) { mx = tx; my = ty; }
+          targetInfl = 1;
+        };
+        hero.addEventListener('pointermove', follow, { passive: true });
+        hero.addEventListener('pointerdown', follow, { passive: true });
+        hero.addEventListener('pointerleave', function () { targetInfl = 0; });
+        hero.addEventListener('pointercancel', function () { targetInfl = 0; });
+        hero.addEventListener('pointerup', function (e) { if (e.pointerType !== 'mouse') targetInfl = 0; });
+      }
+
+      window.addEventListener('resize', setup, { passive: true });
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entries) {
+          visible = entries[0].isIntersecting;
+          if (visible && !reduced && !raf) raf = requestAnimationFrame(draw);
+        }).observe(hero);
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(start); else start();
+    })();
+  </script>
+  <!-- Partner Form Submit + Goal-Gradient Meter -->
+  <script>
+    (function () {
+      var form = document.getElementById('partnerDemoForm');
+      var statusEl = document.getElementById('partnerDemoStatus');
+      var meter = document.getElementById('partnerFormMeter');
+      if (!form || !statusEl) return;
+
+      var requiredInputs = [
+        form.querySelector('#partner_org'),
+        form.querySelector('#partner_name'),
+        form.querySelector('#partner_contact')
+      ];
+
+      function updateMeter() {
+        if (!meter) return;
+        var filled = 0;
+        requiredInputs.forEach(function (el) {
+          if (el && el.value.trim()) filled++;
+        });
+        var dots = meter.querySelectorAll('.lp-meter-dots i');
+        dots.forEach(function (dot, idx) {
+          dot.classList.toggle('is-lit', idx < filled);
+        });
+        var label = meter.querySelector('.lp-meter-label');
+        if (label) label.textContent = filled === 3 ? 'Ready' : (filled + ' / 3');
+        meter.classList.toggle('is-ready', filled === 3);
+      }
+
+      requiredInputs.forEach(function (el) {
+        if (el) el.addEventListener('input', updateMeter);
+      });
+      updateMeter();
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var btn = form.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        statusEl.textContent = 'Sending...';
+
+        fetch(form.action, {
+          method: 'POST',
+          body: new FormData(form),
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+          .then(function (res) { return res.json(); })
+          .then(function (data) {
+            statusEl.textContent = data.message || 'Submitted.';
+            if (data.ok) {
+              form.reset();
+              updateMeter();
+            }
+          })
+          .catch(function () {
+            statusEl.textContent = 'Something went wrong. Please try again.';
+          })
+          .finally(function () {
+            btn.disabled = false;
+          });
+      });
+    })();
+  </script>
+  <!-- Tactile Interactions: Receive Button, Card Spotlight & Workflow Reveal -->
+  <script>
+    (function () {
+      // 1. Interactive Hero Handoff Card
+      var card = document.getElementById('demoHandoffCard');
+      var btn = document.getElementById('demoReceiveBtn');
+      var bar = document.getElementById('demoHandoffBar');
+      var status = document.getElementById('demoHandoffStatus');
+
+      if (card && btn && bar && status) {
+        btn.addEventListener('click', function () {
+          var received = card.classList.toggle('is-received');
+          bar.style.width = received ? '100%' : '68%';
+          btn.textContent = received ? 'Received ✓' : 'Receive ✓';
+          status.textContent = received ? 'Received' : 'In progress';
+          status.classList.toggle('s-progress', !received);
+        });
+      }
+
+      // 2. Cursor-Tracking Spotlight on Cards
+      document.querySelectorAll('.lp-card, .lp-partner-card').forEach(function (el) {
+        el.addEventListener('pointermove', function (e) {
+          var r = el.getBoundingClientRect();
+          el.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+          el.style.setProperty('--my', (e.clientY - r.top) + 'px');
+        }, { passive: true });
+      });
+
+      // 3. Scroll-Linked Clip-Path Reveal for Workflow Steps
+      var steps = document.querySelector('.lp-steps-connected');
+      if (steps) {
+        if ('IntersectionObserver' in window) {
+          var io = new IntersectionObserver(function (entries) {
+            if (entries[0].isIntersecting) {
+              steps.classList.add('is-revealed');
+              io.disconnect();
+            }
+          }, { threshold: 0.25 });
+          io.observe(steps);
+        } else {
+          steps.classList.add('is-revealed');
+        }
+      }
+    })();
+  </script>
+  
+<script src="{% static 'js/travel.js' %}?v=1"></script>
+</body>
+</html>

@@ -4,7 +4,7 @@ from datetime import date
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Count, F, Q
+from django.db.models import Count, Exists, F, OuterRef, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 
 from .create_file_config import PAGE as CREATE_PAGE, SECTIONS
 from .create_file_view import _clean_file, _clean_value, build_form_fields
-from .document_model import STATUS_CHOICES, Document
+from .document_model import STATUS_CHOICES, Document, Transfer
 
 PAGE_SIZE = 9
 SORTS = {
@@ -66,7 +66,9 @@ def _pager_context(request, paginator, page_obj):
 @login_required
 def recent_files(request):
     today = timezone.localdate()
-    qs = Document.objects.filter(is_archived=False)
+    qs = Document.objects.filter(is_archived=False).annotate(received_flag=Exists(
+        Transfer.objects.filter(document=OuterRef("pk"), recalled=False, received_at__isnull=False)
+    ))
 
     q = request.GET.get("q", "").strip()
     status = request.GET.get("status", "")
@@ -139,8 +141,11 @@ def recent_files(request):
     page_obj = paginator.get_page(request.GET.get("page"))
 
     attach_labels(page_obj, status=True, priority=True, doc_type=True)
-
- 
+    for d in page_obj:
+        d.can_edit = d.edit_error(request.user) is None
+        d.delete_blocked = d.delete_error(request.user)
+        d.can_delete = d.delete_blocked is None
+        d.can_archive = d.archive_error(request.user) is None
 
     return render(request, "pages/recent_files.html", {
         "segment": "recent_files",
@@ -149,6 +154,7 @@ def recent_files(request):
         "stats": stats,
         "filters": {"q": q, "status": status, "type": dtype, "priority": priority, "sort": sort},
         "has_filters": bool(q or status or dtype or priority),
+        "status_options": STATUS_CHOICES,
         "type_options": _options("doc_type"),
         "priority_options": _options("priority"),
         "sort_options": [(k, v[0]) for k, v in SORTS.items()],
@@ -159,7 +165,9 @@ def recent_files(request):
 @login_required
 def archived_files(request):
     q = request.GET.get("q", "").strip()
-    qs = Document.objects.filter(is_archived=True)
+    qs = Document.objects.filter(is_archived=True).annotate(received_flag=Exists(
+        Transfer.objects.filter(document=OuterRef("pk"), recalled=False, received_at__isnull=False)
+    ))
     if q:
         qs = qs.filter(
             Q(title__icontains=q) | Q(reference_no__icontains=q)
@@ -169,6 +177,10 @@ def archived_files(request):
         )
     paginator = Paginator(qs.order_by("-archived_at", "-created_at"), PAGE_SIZE)
     page_obj = paginator.get_page(request.GET.get("page"))
+    for d in page_obj:
+        d.delete_blocked = d.delete_error(request.user)
+        d.can_delete = d.delete_blocked is None
+        d.can_unarchive = request.user.pk in (d.created_by_id, d.assigned_to_id)
     return render(request, "pages/archived_files.html", {
         "segment": "archived_files", "page_obj": page_obj, "q": q,
         "result_count": paginator.count,
@@ -179,12 +191,17 @@ def archived_files(request):
 # ---------------------------------------------------------------------------
 # EDIT  (re-uses the Create File form + config, pre-filled with the saved values)
 # ---------------------------------------------------------------------------
-LOCKED = {"id", "reference_no", "created_by", "created_at", "updated_at"}
+LOCKED = {"id", "reference_no", "created_by", "created_at", "updated_at",
+          "from_office", "to_office", "final_office"}       # routing can't change after creation
 
 
 @login_required
 def edit_file(request, pk):
     doc = get_object_or_404(Document, pk=pk)
+    error = doc.edit_error(request.user)
+    if error:
+        messages.error(request, error)
+        return redirect("recent_files")
     model_fields = {f.name: f for f in Document._meta.fields}
 
     # Per-request details live here, not patched onto the field dicts afterwards.
@@ -195,6 +212,16 @@ def edit_file(request, pk):
         f["name"]: file_override
         for s in SECTIONS for f in s["fields"] if f["type"] == "file"
     }
+    # Routing can't change after creation, so each routing field shows its saved value as the only choice
+    # (a <select> ignores `readonly`, and LOCKED stops these fields from being saved anyway).
+    for name in ("from_office", "to_office", "final_office"):
+        current = getattr(doc, name, "")
+        overrides[name] = {
+            "options": [(current, current)] if current else [],
+            "required": False,
+            "readonly": True,
+            "help": "Routing can't be changed after a file is created.",
+        }
     sections, fields = build_form_fields(SECTIONS, not_past=False, overrides=overrides)   # old files may already be past due
 
     has_errors = False
@@ -250,6 +277,10 @@ def edit_file(request, pk):
 @require_POST
 def archive_file(request, pk):
     doc = get_object_or_404(Document, pk=pk, is_archived=False)
+    error = doc.archive_error(request.user)
+    if error:
+        messages.error(request, error)
+        return redirect(_safe_next(request))
     doc.is_archived = True
     doc.archived_at = timezone.now()
     doc.save(update_fields=["is_archived", "archived_at", "updated_at"])
@@ -260,10 +291,32 @@ def archive_file(request, pk):
 @login_required
 @require_POST
 def delete_file(request, pk):
-    doc = get_object_or_404(Document, pk=pk)
+    doc = Document.objects.filter(pk=pk).first()
+    if doc is None:
+        messages.error(request, "This file no longer exists. It may have already been deleted.")
+        return redirect(_safe_next(request))
+    error = doc.delete_error(request.user)
+    if error:
+        messages.error(request, error)
+        return redirect(_safe_next(request))
     ref = doc.reference_no
     if doc.attachment:
         doc.attachment.delete(save=False)                 # don't leave orphan files on disk
     doc.delete()
     messages.success(request, f"File {ref} was deleted.")
     return redirect(_safe_next(request))
+
+
+@login_required
+@require_POST
+def unarchive_file(request, pk):
+    """Put an archived file back in Recent Files. Same people who may archive it may restore it."""
+    doc = get_object_or_404(Document, pk=pk, is_archived=True)
+    if request.user.pk not in (doc.created_by_id, doc.assigned_to_id):
+        messages.error(request, "Only the creator or the current holder can restore this file.")
+        return redirect(_safe_next(request, default="archived_files"))
+    doc.is_archived = False
+    doc.archived_at = None
+    doc.save(update_fields=["is_archived", "archived_at", "updated_at"])
+    messages.success(request, f"File {doc.reference_no} was restored to Recent Files.")
+    return redirect(_safe_next(request, default="archived_files"))

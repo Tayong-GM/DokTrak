@@ -1,0 +1,39 @@
+/* Pure Depth Dive Page Transition */
+body {
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+/* Leaving: subtle forward zoom + fade */
+body.dt-departing {
+  transition: transform 0.2s cubic-bezier(0.4, 0, 1, 1), opacity 0.18s ease-out;
+  transform: scale(1.035);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Arriving: settles forward from slightly behind */
+@keyframes dtDepthArrive {
+  from {
+    opacity: 0;
+    transform: scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+body.dt-arriving {
+  animation: dtDepthArrive 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.dt-departing,
+  body.dt-arriving {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}

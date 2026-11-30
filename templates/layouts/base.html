@@ -1,67 +1,356 @@
 {% load static %}<!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-  <link rel="apple-touch-icon" sizes="76x76" href="{% static 'assets/img/apple-icon.png' %}">
-  <link rel="icon" type="image/png" href="{% static 'assets/img/favicon.png' %}">
-  <title>DOKTRAK</title>
-  <!--     Fonts and icons     -->
-  <link href="https://fonts.googleapis.com/css?family=Inter:300,400,500,600,700,800" rel="stylesheet" />
-  <!-- Nucleo Icons -->
-  <link href="{% static 'assets/css/nucleo-icons.css' %}" rel="stylesheet" />
-  <link href="{% static 'assets/css/nucleo-svg.css' %}" rel="stylesheet" />
-  <!-- Font Awesome Icons -->
-  <script src="https://kit.fontawesome.com/42d5adcbca.js" crossorigin="anonymous"></script>
-  <!-- CSS Files -->
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="apple-touch-icon" sizes="76x76" href="{% static 'assets/img/apple-icon.png' %}" />
+  <link rel="icon" type="image/png" href="{% static 'assets/img/favicon.png' %}" />
+ <title>{% block title %}DokTrak × Carmen{% endblock title %} | DokTrak × Carmen</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
   <link id="pagestyle" href="{% static 'assets/css/soft-ui-dashboard.css' %}?v=1.1.0" rel="stylesheet" />
+  <link href="{% static 'assets/css/shell.css' %}?v=3" rel="stylesheet" />
   {% block extra_css %}{% endblock extra_css %}
   {% block extrastyle %}{% endblock extrastyle %}
-  <style>
-    #sidenav-main { overflow-y: hidden !important; }
-    #sidenav-collapse-main { height: auto !important; overflow: visible !important; }
-  </style>
 </head>
 
-<body class="g-sidenav-show {% block body_class %}bg-gray-100{% endblock body_class %}">
-  {% include 'includes/sidebar.html' %}
+<body class="dt-body {% block body_class %}{% endblock body_class %}">
+  <canvas class="dt-bg-canvas" id="dtBgCanvas" aria-hidden="true"></canvas>
+  <a href="#dt-main-content" class="dt-skip-link">Skip to content</a>
 
-  <main class="main-content position-relative max-height-vh-100 h-100 border-radius-lg {% block main_class %}{% endblock main_class %}">
-    {% include 'includes/navigation.html' %}
+  <div class="dt-shell">
+    <div class="dt-backdrop" id="dtBackdrop" hidden></div>
 
-    {% block breadcrumbs %}{% endblock breadcrumbs %}
+    <aside class="dt-sidebar" id="dtSidebar" aria-label="Primary navigation">
+      <div class="dt-brand">
+        <a href="{% url 'index' %}" class="dt-brand-link">
+          <span class="dt-brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>
+          </span>
+          <span class="dt-brand-name">DokTrak <span class="dt-brand-x" aria-hidden="true">×</span> Carmen</span>
+        </a>
+        <button type="button" class="dt-icon-btn dt-sidebar-close" id="dtSidebarClose" aria-label="Close navigation">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="m11 17-5-5 5-5"/>
+  <path d="m18 17-5-5 5-5"/>
+</svg>
+        </button>
+      </div>
 
-    {% block content %}{% endblock content %}
+      <nav class="dt-nav">
+        <div class="dt-nav-group">
+          <div class="dt-nav-heading">Work</div>
+          <ul class="dt-nav-list">
+            <li>
+              <a href="{% url 'index' %}" class="dt-nav-link {% if segment == 'dashboard' %}is-active{% endif %}" {% if segment == 'dashboard' %}aria-current="page"{% endif %}>
+                <svg class="dt-nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+                <span>Dashboard</span>
+              </a>
+            </li>
+            {% if request.user.is_authenticated %}
+            <li>
+              <a href="{% url 'inbox' %}" class="dt-nav-link {% if segment == 'inbox' %}is-active{% endif %}" {% if segment == 'inbox' %}aria-current="page"{% endif %}>
+                <svg class="dt-nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+                <span>Inbox</span>
+                {% if inbox_new_count %}<span class="dt-nav-count" aria-label="{{ inbox_new_count }} unread">{{ inbox_new_count }}</span>{% endif %}
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'sent' %}" class="dt-nav-link {% if segment == 'sent' %}is-active{% endif %}" {% if segment == 'sent' %}aria-current="page"{% endif %}>
+                <svg class="dt-nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                <span>Sent</span>
+              </a>
+            </li>
+            {% endif %}
+          </ul>
+        </div>
 
-    <div class="container-fluid">
-      {% include 'includes/footer.html' %}
+        <div class="dt-nav-group">
+          <div class="dt-nav-heading">Files</div>
+          <ul class="dt-nav-list">
+            <li>
+              <a href="{% url 'create_file' %}" class="dt-nav-link {% if segment == 'create_file' %}is-active{% endif %}" {% if segment == 'create_file' %}aria-current="page"{% endif %}>
+                <svg class="dt-nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+                <span>Create file</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'scan_document' %}" class="dt-nav-link {% if segment == 'scan_document' %}is-active{% endif %}" {% if segment == 'scan_document' %}aria-current="page"{% endif %}>
+                <svg class="dt-nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
+                <span>Scan document</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'recent_files' %}" class="dt-nav-link {% if segment == 'recent_files' %}is-active{% endif %}" {% if segment == 'recent_files' %}aria-current="page"{% endif %}>
+                <svg class="dt-nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+                <span>Recent files</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'archived_files' %}" class="dt-nav-link {% if segment == 'archived_files' %}is-active{% endif %}" {% if segment == 'archived_files' %}aria-current="page"{% endif %}>
+                <svg class="dt-nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+                <span>Archived files</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <div class="dt-nav-group">
+          <div class="dt-nav-heading">Account</div>
+          <ul class="dt-nav-list">
+            <li>
+              <a href="{% url 'profile' %}" class="dt-nav-link {% if segment == 'profile' %}is-active{% endif %}" {% if segment == 'profile' %}aria-current="page"{% endif %}>
+                <svg class="dt-nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span>Profile</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </nav>
+    </aside>
+
+    <div class="dt-workspace">
+      <header class="dt-header">
+        <div class="dt-header-left">
+          <button type="button" class="dt-icon-btn dt-menu-btn" id="dtMenuOpen" aria-label="Open navigation" aria-controls="dtSidebar" aria-expanded="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <span class="dt-header-title">
+            {% if segment == 'dashboard' %}Dashboard
+            {% elif segment == 'inbox' %}Inbox
+            {% elif segment == 'sent' %}Sent
+            {% elif segment == 'create_file' %}Create file
+            {% elif segment == 'scan_document' %}Scan document
+            {% elif segment == 'recent_files' %}Recent files
+            {% elif segment == 'archived_files' %}Archived files
+            {% elif segment == 'profile' %}Profile
+            {% else %}DokTrak × Carmen{% endif %}
+          </span>
+        </div>
+
+        <div class="dt-header-right">
+          {% if request.user.is_authenticated %}
+          <div class="dropdown">
+            <button type="button" class="dt-icon-btn dt-bell-btn" id="dtNotificationsBtn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              {% if notifications %}<span class="dt-bell-dot" aria-hidden="true"></span>{% endif %}
+            </button>
+            <div class="dropdown-menu dropdown-menu-end dt-dropdown dt-notif-menu" aria-labelledby="dtNotificationsBtn">
+              <div class="dt-dropdown-header">Notifications</div>
+              {% if notifications %}
+                {% for notification in notifications %}
+                <a class="dropdown-item dt-notif-item" href="{{ notification.url }}">
+                  <span class="dt-notif-text">{{ notification.text }}</span>
+                  <span class="dt-notif-time">{{ notification.date|timesince }} ago</span>
+                </a>
+                {% endfor %}
+              {% else %}
+                <div class="dt-dropdown-empty">No notifications</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="dropdown">
+            <button type="button" class="dt-account-btn" id="dtAccountBtn" data-bs-toggle="dropdown" aria-expanded="false">
+              <span class="dt-account-name">{{ request.user.get_full_name|default:request.user.username }}</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end dt-dropdown" aria-labelledby="dtAccountBtn">
+              <a class="dropdown-item dt-dropdown-item" href="{% url 'profile' %}">Profile</a>
+              <div class="dt-dropdown-divider"></div>
+              <a class="dropdown-item dt-dropdown-item" href="{% url 'logout' %}">Sign out</a>
+            </div>
+          </div>
+          {% else %}
+          <a href="{% url 'login' %}" class="dt-account-btn">Sign in</a>
+          {% endif %}
+        </div>
+      </header>
+
+      <main id="dt-main-content" class="dt-main {% block main_class %}{% endblock main_class %}">
+        {% block breadcrumbs %}{% endblock breadcrumbs %}
+        {% block content %}{% endblock content %}
+      </main>
+
+      <footer class="dt-footer">
+        <span>DokTrak × Carmen</span>
+      </footer>
     </div>
-  </main>
+  </div>
 
-  
-
-  <!--   Core JS Files   -->
   <script src="{% static 'assets/js/core/popper.min.js' %}"></script>
   <script src="{% static 'assets/js/core/bootstrap.min.js' %}"></script>
-  <script src="{% static 'assets/js/plugins/perfect-scrollbar.min.js' %}"></script>
-  <script src="{% static 'assets/js/plugins/smooth-scrollbar.min.js' %}"></script>
 
   {% block extra_js %}{% endblock extra_js %}
 
   <script>
-    var win = navigator.platform.indexOf('Win') > -1;
-    if (win && document.querySelector('#sidenav-scrollbar')) {
-      var options = {
-        damping: '0.5'
-      }
-      Scrollbar.init(document.querySelector('#sidenav-scrollbar'), options);
-    }
-  </script>
-  <!-- Github buttons -->
-  <script async defer src="https://buttons.github.io/buttons.js"></script>
-  <!-- Control Center for Soft Dashboard: parallax effects, scripts for the example pages etc -->
-  <script src="{% static 'assets/js/soft-ui-dashboard.min.js' %}?v=1.1.0"></script>
-</body>
+    (function () {
+      var sidebar = document.getElementById('dtSidebar');
+      var backdrop = document.getElementById('dtBackdrop');
+      var openBtn = document.getElementById('dtMenuOpen');
+      var closeBtn = document.getElementById('dtSidebarClose');
+      if (!sidebar || !openBtn) return;
 
+      var isDesktop = function () { return window.innerWidth >= 992; };
+
+      function setMobileOpen(open) {
+        sidebar.classList.toggle('is-open', open);
+        if (backdrop) backdrop.hidden = !open;
+        openBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        document.body.classList.toggle('dt-no-scroll', open);
+        if (open && closeBtn) closeBtn.focus();
+      }
+
+      openBtn.addEventListener('click', function () {
+        if (isDesktop()) {
+          document.body.classList.remove('dt-sidebar-collapsed');
+          openBtn.setAttribute('aria-expanded', 'true');
+        } else {
+          setMobileOpen(true);
+        }
+      });
+
+      if (closeBtn) {
+        closeBtn.addEventListener('click', function () {
+          if (isDesktop()) {
+            document.body.classList.add('dt-sidebar-collapsed');
+            openBtn.setAttribute('aria-expanded', 'false');
+            openBtn.focus();
+          } else {
+            setMobileOpen(false);
+            openBtn.focus();
+          }
+        });
+      }
+
+      if (backdrop) backdrop.addEventListener('click', function () { setMobileOpen(false); });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && sidebar.classList.contains('is-open')) {
+          setMobileOpen(false);
+          openBtn.focus();
+        }
+      });
+    })();
+  </script>
+  <script>
+    (function () {
+      var canvas = document.getElementById('dtBgCanvas');
+      if (!canvas || window.matchMedia('(pointer: coarse), (prefers-reduced-motion: reduce)').matches) return;
+
+      var ctx = canvas.getContext('2d');
+      var GAP = 22;          // spacing between dots
+      var RADIUS = 130;      // cursor influence radius
+      var PUSH = 14;         // how far dots deform away (use negative to pull toward cursor)
+      var SPRING = 0.14;     // snap-back speed (0.05 = jelly, 0.25 = snappy)
+      var FRICTION = 0.78;   // damping (higher = more wobble/shake)
+      var JITTER = 0.35;     // subtle shake near cursor (set 0 for pure smooth deform)
+
+      var dots = [];
+      var mouse = { x: -9999, y: -9999, active: false };
+      var raf = 0;
+
+      function setup() {
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var w = window.innerWidth;
+        var h = window.innerHeight;
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        dots = [];
+        for (var y = GAP / 2; y < h + GAP; y += GAP) {
+          for (var x = GAP / 2; x < w + GAP; x += GAP) {
+            dots.push({ ox: x, oy: y, x: x, y: y, vx: 0, vy: 0 });
+          }
+        }
+        draw(true);
+      }
+
+      function draw(forceStatic) {
+        raf = 0;
+        var w = window.innerWidth;
+        var h = window.innerHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        var moving = false;
+        var r2 = RADIUS * RADIUS;
+
+        for (var i = 0; i < dots.length; i++) {
+          var d = dots[i];
+          var tx = d.ox;
+          var ty = d.oy;
+          var strength = 0;
+
+          if (mouse.active && !forceStatic) {
+            var dx = d.ox - mouse.x;
+            var dy = d.oy - mouse.y;
+            var dist2 = dx * dx + dy * dy;
+            if (dist2 < r2 && dist2 > 0.01) {
+              var dist = Math.sqrt(dist2);
+              strength = 1 - dist / RADIUS;
+              var ease = strength * strength;
+              tx += (dx / dist) * PUSH * ease;
+              ty += (dy / dist) * PUSH * ease;
+              if (JITTER) {
+                tx += (Math.random() - 0.5) * JITTER * ease * 4;
+                ty += (Math.random() - 0.5) * JITTER * ease * 4;
+              }
+            }
+          }
+
+          d.vx = (d.vx + (tx - d.x) * SPRING) * FRICTION;
+          d.vy = (d.vy + (ty - d.y) * SPRING) * FRICTION;
+          d.x += d.vx;
+          d.y += d.vy;
+
+          if (Math.abs(d.vx) > 0.02 || Math.abs(d.vy) > 0.02 || Math.abs(tx - d.x) > 0.05 || Math.abs(ty - d.y) > 0.05) {
+            moving = true;
+          }
+
+          // Blend from quiet grey (#D4DBD7) to DokTrak green (#1F6B4F) as dots deform
+          if (strength > 0.02) {
+            var r = Math.round(212 + (31 - 212) * strength);
+            var g = Math.round(219 + (107 - 219) * strength);
+            var b = Math.round(215 + (79 - 215) * strength);
+            ctx.fillStyle = 'rgb(' + r + ',' + g + ',' + b + ')';
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, 1.1 + strength * 0.7, 0, 6.2832);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = '#D4DBD7';
+            ctx.fillRect(d.x - 1, d.y - 1, 2, 2);
+          }
+        }
+
+        if (moving || (mouse.active && JITTER)) {
+          raf = requestAnimationFrame(function () { draw(false); });
+        }
+      }
+
+      function kick() {
+        if (!raf) raf = requestAnimationFrame(function () { draw(false); });
+      }
+
+      window.addEventListener('resize', setup, { passive: true });
+      document.addEventListener('pointermove', function (e) {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+        mouse.active = true;
+        kick();
+      }, { passive: true });
+      document.addEventListener('pointerleave', function () {
+        mouse.active = false;
+        kick();
+      });
+
+      setup();
+    })();
+  </script>
+</body>
 </html>
