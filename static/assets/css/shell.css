@@ -3,7 +3,27 @@
    Flat, quiet, green-accented design system. Loads after Bootstrap / theme
    CSS and before page-specific stylesheets.
    ========================================================================== */
+@view-transition {
+  navigation: auto;
+}
 
+::view-transition-old(root) {
+  animation: lpPageOut 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+::view-transition-new(root) {
+  animation: lpPageIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes lpPageOut {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-6px); }
+}
+
+@keyframes lpPageIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
 :root {
   /* Palette */
   --dt-bg: #F5F6F7;

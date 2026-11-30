@@ -2,7 +2,27 @@
    DokTrak × Carmen — Landing Page
    Matches shell.css & auth.css design tokens.
    ========================================================================== */
+   @view-transition {
+  navigation: auto;
+}
 
+::view-transition-old(root) {
+  animation: lpPageOut 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+::view-transition-new(root) {
+  animation: lpPageIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes lpPageOut {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-6px); }
+}
+
+@keyframes lpPageIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
 :root {
   --dt-bg: #F5F6F7;
   --dt-surface: #FFFFFF;
@@ -888,4 +908,452 @@ background: radial-gradient(circle at 22% 20%, #113529 0%, #071712 65%, #050f0c 
   .lp-field-row {
     grid-template-columns: 1fr;
   }
+}
+/* ==========================================================================
+   Design Principles Layer (Hierarchy, Hick's, Von Restorff, Zeigarnik,
+   Goal-Gradient, Peak-End)
+   ========================================================================== */
+
+/* 1. Visual Hierarchy: let the headline dominate the hero */
+.lp-hero-copy h1 {
+  font-size: clamp(42px, 5.4vw, 66px);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+/* 2. Hick's Law: quiet secondary text link instead of a competing button */
+.lp-link-quiet {
+  display: inline-flex;
+  align-items: center;
+  padding: 9px 12px;
+  color: rgba(255, 255, 255, 0.78);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  transition: color 0.15s ease;
+}
+
+.lp-link-quiet:hover {
+  color: #FFFFFF;
+}
+
+.lp-link-lg {
+  padding: 12px 14px;
+  font-size: 15px;
+}
+
+/* 3. Von Restorff Effect: sole high-contrast accent for primary CTAs */
+.lp-btn-accent {
+  background: #6EE7B7;
+  border-color: #6EE7B7;
+  color: #062118;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(110, 231, 183, 0.22);
+}
+
+.lp-btn-accent:hover {
+  background: #86F0C5;
+  border-color: #86F0C5;
+  color: #041A12;
+  transform: translateY(-1px);
+}
+
+/* 4. Visual Hierarchy + Zeigarnik: dark-glass preview card */
+.lp-preview-glass {
+  background: rgba(9, 24, 19, 0.68);
+  color: #EDF5F1;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 28px 60px rgba(3, 12, 9, 0.48);
+}
+
+.lp-preview-glass .lp-preview-bar {
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+  color: rgba(203, 228, 216, 0.72);
+}
+
+.lp-preview-glass .lp-preview-dots i {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.lp-preview-glass .lp-doc-item {
+  background: rgba(255, 255, 255, 0.035);
+  border-color: rgba(255, 255, 255, 0.08);
+  border-left-color: rgba(110, 231, 183, 0.45);
+}
+
+.lp-preview-glass .lp-doc-item.is-active-handoff {
+  background: rgba(110, 231, 183, 0.06);
+  border-left-color: #6EE7B7;
+}
+
+.lp-preview-glass .lp-doc-item.is-pending {
+  border-left-color: #F59E0B;
+}
+
+.lp-preview-glass .lp-doc-ref,
+.lp-preview-glass .lp-doc-meta {
+  color: rgba(199, 217, 209, 0.72);
+}
+
+.lp-preview-glass .lp-doc-title,
+.lp-preview-glass .lp-status {
+  color: #F6F8F5;
+}
+
+.lp-preview-glass .lp-tag {
+  background: rgba(110, 231, 183, 0.14);
+  color: #6EE7B7;
+}
+
+/* Zeigarnik: unfinished 68% handoff progress bar */
+.lp-doc-progress {
+  margin-top: 10px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.lp-doc-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1F6B4F 0%, #6EE7B7 100%);
+}
+
+/* 5. Goal-Gradient: connected workflow steps */
+.lp-steps-connected {
+  position: relative;
+}
+
+@media (min-width: 921px) {
+  .lp-steps-connected::before {
+    content: "";
+    position: absolute;
+    top: 38px;
+    left: 44px;
+    right: 44px;
+    height: 2px;
+    background: linear-gradient(90deg, var(--dt-accent) 0%, #6EE7B7 100%);
+    opacity: 0.28;
+    pointer-events: none;
+  }
+
+  .lp-steps-connected .lp-step {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+/* 6. Peak-End Rule: dark closing stage mirroring the hero */
+.lp-end-stage {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(circle at 78% 18%, #113529 0%, #071712 62%, #050f0c 100%);
+  color: #F6F8F5;
+}
+
+.lp-end-stage .lp-partner-cta {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lp-end-stage .lp-kicker {
+  color: #6EE7B7;
+}
+
+.lp-end-stage .lp-partner-pitch h2,
+.lp-end-stage .lp-partner-perks strong {
+  color: #FFFFFF;
+}
+
+.lp-end-stage .lp-partner-pitch > p,
+.lp-end-stage .lp-partner-perks span {
+  color: #B4C9BF;
+}
+
+.lp-end-stage .lp-perk-check {
+  background: rgba(110, 231, 183, 0.14);
+  color: #6EE7B7;
+}
+
+.lp-end-stage .lp-demo-card {
+  background: rgba(12, 30, 24, 0.78);
+  border-color: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.lp-end-stage .lp-demo-card h3,
+.lp-end-stage .lp-field label {
+  color: #FFFFFF;
+}
+
+.lp-end-stage .lp-demo-sub {
+  color: #A7C2B6;
+  margin-bottom: 0;
+}
+
+.lp-end-stage .lp-field input,
+.lp-end-stage .lp-field select {
+  background: rgba(5, 15, 12, 0.72);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+}
+
+.lp-end-stage .lp-field input::placeholder {
+  color: rgba(180, 201, 191, 0.45);
+}
+
+.lp-end-stage .lp-field input:focus,
+.lp-end-stage .lp-field select:focus {
+  border-color: #6EE7B7;
+  box-shadow: 0 0 0 3px rgba(110, 231, 183, 0.16);
+}
+
+.lp-end-stage .lp-demo-note {
+  color: #6EE7B7;
+}
+
+/* Goal-Gradient: 3-dot completion meter on the partner form */
+.lp-demo-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.lp-form-meter {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 11px;
+  font-weight: 600;
+  color: #A7C2B6;
+}
+
+.lp-form-meter.is-ready {
+  border-color: rgba(110, 231, 183, 0.45);
+  color: #6EE7B7;
+}
+
+.lp-meter-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.lp-meter-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lp-meter-dots i.is-lit {
+  background: #6EE7B7;
+  box-shadow: 0 0 8px rgba(110, 231, 183, 0.7);
+}
+
+/* Dark footer + oversized watermark bleeding off the bottom edge */
+.lp-end-stage .lp-footer {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  border-top-color: rgba(255, 255, 255, 0.08);
+  color: rgba(180, 201, 191, 0.72);
+}
+
+.lp-end-stage .lp-footer-links a {
+  color: rgba(180, 201, 191, 0.78);
+}
+
+.lp-end-stage .lp-footer-links a:hover {
+  color: #6EE7B7;
+}
+
+.lp-end-watermark {
+  position: absolute;
+  left: 50%;
+  bottom: -0.24em;
+  transform: translateX(-50%);
+  font-size: clamp(96px, 18vw, 240px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 0.85;
+  color: rgba(255, 255, 255, 0.035);
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+.lp-partner-perks .lp-perk-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  font-size: 12px;
+  color: #6EE7B7;
+}
+/* ==========================================================================
+   Tactile Polish: Interactive Handoff, Spotlight Cards & Clip-Path Workflow
+   ========================================================================== */
+
+/* 1. Interactive "Receive ✓" button + spring bounce */
+.lp-receive-btn {
+  padding: 3px 9px;
+  border-radius: 4px;
+  border: 1px solid rgba(110, 231, 183, 0.45);
+  background: rgba(110, 231, 183, 0.14);
+  color: #6EE7B7;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease, color 0.15s ease;
+}
+
+.lp-receive-btn:hover {
+  background: #6EE7B7;
+  color: #062118;
+}
+
+.lp-receive-btn:active {
+  transform: scale(0.94);
+}
+
+.lp-doc-progress-fill {
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes lpSpringPop {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.022); }
+  75%  { transform: scale(0.994); }
+  100% { transform: scale(1); }
+}
+
+.lp-doc-item.is-received {
+  animation: lpSpringPop 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  border-left-color: #6EE7B7;
+  background: rgba(110, 231, 183, 0.1);
+}
+
+.lp-doc-item.is-received .lp-receive-btn {
+  background: rgba(110, 231, 183, 0.22);
+  border-color: transparent;
+  color: #A7F3D0;
+}
+
+/* 2. Cursor-tracking spotlight on Feature & Partner cards */
+.lp-card,
+.lp-partner-card {
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.lp-card::before,
+.lp-partner-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    260px circle at var(--mx, -200px) var(--my, -200px),
+    rgba(31, 107, 79, 0.11),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+
+.lp-card:hover::before,
+.lp-partner-card:hover::before {
+  opacity: 1;
+}
+
+.lp-card:hover,
+.lp-partner-card.is-active:hover {
+  border-color: rgba(31, 107, 79, 0.35);
+}
+
+/* 3. Clip-path reveal + self-drawing workflow line */
+.lp-steps-connected .lp-step {
+  clip-path: inset(0 0 100% 0 round 6px);
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    clip-path 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.5s ease,
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lp-steps-connected .lp-step:nth-child(2) { transition-delay: 0.12s; }
+.lp-steps-connected .lp-step:nth-child(3) { transition-delay: 0.24s; }
+
+.lp-steps-connected.is-revealed .lp-step {
+  clip-path: inset(0 0 0% 0 round 6px);
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (min-width: 921px) {
+  .lp-steps-connected::before {
+    transform-origin: left center;
+    transform: scaleX(0);
+    transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+  }
+
+  .lp-steps-connected.is-revealed::before {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-steps-connected .lp-step {
+    clip-path: none;
+    opacity: 1;
+    transform: none;
+  }
+  .lp-steps-connected::before {
+    transform: scaleX(1);
+  }
+}
+@keyframes lpFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.lp-hero-copy > * {
+  opacity: 0;
+  animation: lpFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.lp-hero-copy > :nth-child(1) { animation-delay: 0.05s; } /* Eyebrow */
+.lp-hero-copy > :nth-child(2) { animation-delay: 0.14s; } /* Headline */
+.lp-hero-copy > :nth-child(3) { animation-delay: 0.22s; } /* Lead text */
+.lp-hero-copy > :nth-child(4) { animation-delay: 0.30s; } /* CTA */
+.lp-hero-copy > :nth-child(5) { animation-delay: 0.38s; } /* Meta */
+
+.lp-preview-glass {
+  opacity: 0;
+  animation: lpFadeUp 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.22s forwards;
 }
