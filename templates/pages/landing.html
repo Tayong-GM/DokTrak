@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="{% static 'assets/css/landing.css' %}?v=5" />
-  <link rel="stylesheet" href="{% static 'assets/css/travel.css' %}?v=1" />
+  <!--link rel="stylesheet" href="{% static 'assets/css/travel.css' %}?v=2" /-->
 </head>
 <body class="lp-body">
 
@@ -41,7 +41,7 @@
       <canvas class="lp-hero-canvas" id="lpHeroCanvas" aria-hidden="true"></canvas>
 
       <div class="lp-container lp-hero-grid">
-        <!-- Visual Hierarchy: headline & single standout CTA lead the eye -->
+       
         <div class="lp-hero-copy">
           <span class="lp-eyebrow">
             <span class="lp-eyebrow-dot" aria-hidden="true"></span>
@@ -218,6 +218,7 @@
   <div class="lp-end-stage">
     <section class="lp-section lp-partner-cta" id="partner-contact">
       <div class="lp-container lp-partner-grid">
+        
         <div class="lp-partner-pitch">
           <span class="lp-kicker">Partner with DokTrak</span>
           <h2>Bring DokTrak to your offices.</h2>
@@ -316,7 +317,7 @@
 
 
  
- <!-- Interactive DOKTRAK Swoosh (Water-Pour Intro + Pulsing Words + Cursor Reaction) -->
+ 
   <script>
     (function () {
       var canvas = document.getElementById('lpHeroCanvas');
@@ -419,6 +420,7 @@
       }
 
       function drawRow(row, now) {
+        if (!row.period || !w || !h) return;
         var rawP = reduced ? 1 : Math.max(0, Math.min(1, (now - introStart - row.delay) / INTRO_DUR));
         if (rawP <= 0) return;
 
@@ -572,7 +574,7 @@
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(start); else start();
     })();
   </script>
-  <!-- Partner Form Submit + Goal-Gradient Meter -->
+ 
   <script>
     (function () {
       var form = document.getElementById('partnerDemoForm');
@@ -634,10 +636,10 @@
       });
     })();
   </script>
-  <!-- Tactile Interactions: Receive Button, Card Spotlight & Workflow Reveal -->
+ 
   <script>
     (function () {
-      // 1. Interactive Hero Handoff Card
+      
       var card = document.getElementById('demoHandoffCard');
       var btn = document.getElementById('demoReceiveBtn');
       var bar = document.getElementById('demoHandoffBar');
@@ -680,6 +682,6 @@
     })();
   </script>
   
-<script src="{% static 'js/travel.js' %}?v=1"></script>
+<!--script src="{% static 'js/travel.js' %}?v=2"></script-->
 </body>
 </html>

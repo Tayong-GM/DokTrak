@@ -75,7 +75,7 @@
       {% if f.incoming %}
       <div class="ho-person">
         <span class="ho-avatar">{{ f.sender_initial }}</span>
-        <span>{% if f.incoming.kind == 'return' %}Returned by{% else %}From{% endif %} <b>{{ f.sender_name }}</b> &middot; {{ f.incoming.sent_at|timesince }} ago</span>
+        <span>{% if f.incoming.kind == 'return' %}Returned by{% else %}From{% endif %}  <b>{{ f.sender_name }}</b> &middot; {{ f.incoming.sent_at|date:"M j, Y" }} at {{ f.incoming.sent_at|date:"g:i A" }}</span>
       </div>
       {% if f.recall_pending %}
       <div class="ho-recall-request">

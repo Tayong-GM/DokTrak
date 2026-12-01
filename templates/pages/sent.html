@@ -66,7 +66,7 @@
 
       <div class="ho-person">
         <span class="ho-avatar">{{ t.recipient_initial }}</span>
-        <span>{% if t.kind == 'return' %}Returned to{% else %}Sent to{% endif %} <b>{{ t.recipient_name }}</b> &middot; {{ t.sent_at|timesince }} ago</span>
+        <span>{% if t.kind == 'return' %}Returned to{% else %}Sent to{% endif %} <b>{{ t.recipient_name }}</b> &middot; {{ t.sent_at|date:"M j, Y" }} at {{ t.sent_at|date:"g:i A" }}</span>
       </div>
       {% if t.remark %}<p class="ho-quote">{{ t.remark }}</p>{% endif %}
       {% if t.document.attachment %}<div class="ho-attachment-row"><a class="ho-attachment" href="{{ t.document.attachment.url }}" target="_blank" rel="noopener"><i class="fas fa-paperclip"></i><span>Open attached file</span><i class="fas fa-arrow-up-right-from-square ho-attachment-arrow"></i></a><a class="ho-attachment" href="{{ t.document.attachment.url }}" download="{{ t.document.attachment_name }}"><i class="fas fa-download"></i><span>Download file</span></a></div>{% endif %}
